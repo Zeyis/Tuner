@@ -47,3 +47,14 @@ test('key detection identifies I-IV-V-I progressions', () => {
   assert.equal(key(chords(progression(55), 12000, 2), 12000, 0), 'G major');
   assert.equal(key(new Float32Array(12000 * 8), 12000, 0), 'Unclear');
 });
+
+test('built-in melodies are used by Tabs and Vocals', () => {
+  const songs = script.slice(script.indexOf('let library='), script.indexOf('const tune='));
+  const { library, melodyOf } = new Function('localStorage', helpers + songs +
+    script.match(/const tune=.*/)[0] + ';return {library,melodyOf:s=>{current=s;return mel()}}')({});
+  for (const title of ['Amazing Grace', 'Ode to Joy', 'River Bend']) {
+    const song = library.find(s => s[0] === title);
+    assert.ok(Array.isArray(song[3]));
+    assert.equal(melodyOf(song), song[3], title);
+  }
+});
