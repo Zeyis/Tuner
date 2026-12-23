@@ -1,0 +1,100 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Fretwave • Practice studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101111;color:#f8f5ed;font:15px Arial,sans-serif}main{width:min(660px,94%);margin:auto;padding:24px 0 50px}header,.row,nav{display:flex;align-items:center;gap:10px}header{justify-content:space-between;margin-bottom:24px}strong{font-size:24px;letter-spacing:-1px}strong svg{vertical-align:middle;margin-right:7px}button,select,input,a,label.file{background:#2a2b2b;color:inherit;font:600 14px Arial;border:1px solid #393a39;border-radius:12px;padding:13px;cursor:pointer;min-width:0;text-decoration:none;text-align:center}button:hover,a:hover,label:hover{border-color:#ff9258}small,p,summary{color:#b3b5b3;line-height:1.5}small,.cap{font:12px monospace;letter-spacing:1px}#song{display:flex;width:100%;align-items:center;text-align:left;gap:16px;padding:12px;background:#1e1f1f}#cover{width:68px;height:68px;border-radius:7px;background:repeating-radial-gradient(circle at 74% 84%,#221913 0px 2px,transparent 3px 5px),linear-gradient(135deg,#ffbc71,#ef602d);flex:none}#title{display:block;font-size:22px;letter-spacing:-.6px;margin-bottom:6px}#artist{letter-spacing:0}nav{margin:18px 0 12px;gap:4px;background:#1b1c1c;border-radius:14px;padding:5px}nav button{flex:1;background:none;border:0;color:#aaa;padding:12px 2px}nav .on{background:#363735;color:white;box-shadow:0 2px 5px #111}section,dialog{background:#1c1d1d;border:1px solid #343635;border-radius:22px;padding:clamp(14px,4vw,26px);color:inherit}dialog{width:min(440px,95%)}dialog::backdrop{background:#000b}dialog button,dialog input,dialog select{width:100%;margin:4px 0}#songs button{text-align:left;background:transparent}#songs{max-height:35vh;overflow:auto}.row>*{flex:1}.accent,.on{color:#ff9966}button.primary,.strings .on{background:#ff9359;color:#20160e;border-color:transparent}#mic{border-radius:30px}#mic.on{color:#81e4b2}.strings{display:flex;gap:6px;margin:22px 0 14px}.strings button{flex:1;padding:12px 0;font-size:21px}.strings span{display:block;font:11px monospace;margin-top:6px;opacity:.75}.dial{position:relative;max-width:450px;margin:12px auto 0;text-align:center}.dial svg{display:block;width:100%}.read{position:absolute;bottom:0;width:100%}#note{font:bold clamp(48px,13vw,80px) Arial;letter-spacing:-3px}#feedback{text-align:center;margin:12px 0;font-size:17px;color:#ffc196}#status{text-align:center;font-size:13px}h2{margin-top:0;letter-spacing:-.7px}.file,a{display:block;margin:12px 0}input[type=file]{display:none}.roll{display:flex;height:140px;align-items:end;gap:3px;margin:20px 0;background:repeating-linear-gradient(#ffffff0c 0 1px,transparent 1px 20px)}.roll button{padding:0;flex:1;border:0;background:#505454;font-size:11px}.roll .on{background:#ff9359;color:black}.roll .hit{background:#80dab1;color:black}pre{overflow:auto;line-height:1.65;color:#ffc196}summary{cursor:pointer}#result{white-space:pre-line;line-height:1.7}.center{text-align:center}#panel select{max-width:65%}#notice{color:#ffbc91}audio{width:100%}
+[hidden]{display:none!important}#songs{max-height:none;overflow:visible}#matches{max-height:42dvh;overflow:auto}#matches button{text-align:left;background:transparent;font-size:16px;overflow-wrap:anywhere}#matches span{display:block;color:#bbb;font:13px Arial;margin-top:5px}#message{font-size:13px;color:#ffb184}#query{font-size:16px;text-align:left;cursor:text}#picker{max-height:94dvh}#title{overflow-wrap:anywhere}#song>span{min-width:0}#song>span:last-child{flex-shrink:0}#song #cover{width:58px;height:58px}#artist{overflow-wrap:anywhere}#searchOpen{width:100%;text-align:left;margin-bottom:12px;background:#191a1a;color:#ccc}summary{padding:8px 0}
+</style>
+<main><header><strong><svg width="33" height="32" viewBox="0 0 33 32" stroke="#ff9359" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v18M17 3v26M24 9v14M31 14v4"/></svg>Fretwave</strong><button id=mic>● &nbsp; Enable mic</button></header>
+<div id=notice role=status></div><button id=searchOpen onclick="$('song').click()">⌕ &nbsp; Search songs or artists</button><button id=song><span id=cover></span><span style="flex:1"><b id=title></b><small id=artist></small></span><span class=accent>Change ⌄</span></button>
+<nav></nav><section id=panel></section><p id=status>Microphone off · Audio stays on this device</p>
+<dialog id=picker><div class=row><strong>Songs</strong><button style="flex:0" onclick="picker.close()">Done</button></div><input type=search autocomplete=off autofocus id=query placeholder="Song or artist" aria-label="Song or artist"><a id=direct hidden target=_blank rel=noopener>Search Ultimate Guitar tabs ↗</a><div id=matches><div id=songs></div><p role=status id=message></p><div id=online></div></div><details><summary>Add manually with tuning</summary><select id=custom></select><button class=primary id=add>Add song</button></details></dialog></main>
+<script>
+const $=id=>document.getElementById(id),names='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' '),nameOf=m=>names[(m+120)%12]+(Math.floor(m/12)-1),hz=m=>440*2**((m-69)/12),tunings=['Standard','Half step down','Drop D','Whole step down','Open G'],sets=[[40,45,50,55,59,64],[39,44,49,54,58,63],[38,45,50,55,59,64],[38,43,48,53,57,62],[38,43,50,55,59,62]],options=tunings.map((x,i)=>'<option value='+i+'>'+x+'</option>').join('')
+let library=[['Nutshell','Alice in Chains',1],['Amazing Grace','Traditional • Opening phrase',0,[55,60,64,60,64,62,60,57,55]],['Ode to Joy','Beethoven • Opening phrase',0,[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62]],['River Bend','Fretwave • Key change exercise',2,[60,62,64,67,65,64,62,60,62,64,66,69,67,66,64,62]],...JSON.parse(localStorage.fwSongs||'[]')]
+let current=library[0],mode=0,string=0,ctx,stream,an,step=0,shift=0,timer,ignore=0,analysis='',job=0,hold=0,hits=new Set(),speed=650,clipURL
+const tune=()=>sets[current[2]],mel=()=>current[4]||[51,54,56,58,56,54,51],target=()=>mode===0?tune()?.[string]:mel()[step]+shift
+$('custom').innerHTML=options
+const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+const identity=s=>norm(s[0])+'|'+norm(s[1])
+const full=s=>s[0]+(s[1]==='My songs'||library.slice(1,4).includes(s)?'':' '+s[1])
+const tabs=q=>'https://www.ultimate-guitar.com/search.php?search_type=title&value='+encodeURIComponent(q)
+const save=()=>localStorage.fwSongs=JSON.stringify(library.slice(4).map(s=>s.slice(0,3)))
+let pending,revision=0
+function entry(s,container,saved){
+let b=document.createElement('button'),artist=document.createElement('span')
+b.textContent=s[0];artist.textContent=s[1]+(saved?' · '+(s[2]==null?'Choose tuning':tunings[s[2]]):'')
+b.append(artist);b.onclick=()=>{if(!saved){library.push(s);save()}choose(s)};container.append(b)}
+async function lookup(q,rev){
+let succeeded=false
+for(let source of ['iTunes','MusicBrainz']){
+if(rev!==revision)return
+let ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),5500)
+try{
+let first=source==='iTunes',url=first?'https://itunes.apple.com/search?media=music&entity=song&limit=35&term='+encodeURIComponent(q):'https://musicbrainz.org/ws/2/recording/?fmt=json&limit=35&query='+encodeURIComponent(q.replace(/[^\p{L}\p{N} ]/gu,' '))
+let response=await fetch(url,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'})
+if(!response.ok)continue
+let data=await response.json()
+if(rev!==revision)return
+let items=first?data.results.map(r=>[r.trackName,r.artistName,null]):data.recordings.map(r=>[r.title,r['artist-credit']?.map(a=>a.name||a.artist?.name).join(', '),null])
+let seen=new Set(library.map(identity)),count=0
+succeeded=true
+for(let s of items){if(!s[0]||!s[1]||seen.has(identity(s)))continue
+seen.add(identity(s));entry(s,$('online'),false);count++}
+if(count){$('message').textContent=count+' matches from '+source;return}
+}catch{}finally{clearTimeout(timeout)}
+}
+if(rev===revision)$('message').textContent=succeeded?'No more matches. Try the artist and title.':'Catalog unavailable. Search tabs directly or add the title below.'}
+function list(){
+clearTimeout(pending);let rev=++revision,q=$('query').value.trim()
+$('songs').replaceChildren();$('online').replaceChildren()
+library.forEach(s=>{if(!q||norm(full(s)+' '+s[1]).includes(norm(q)))entry(s,$('songs'),true)})
+$('message').textContent=q?'Searching online…':'Type to search iTunes and MusicBrainz'
+$('direct').hidden=!q;$('direct').href=tabs(q);$('add').disabled=!q
+if(q)pending=setTimeout(()=>lookup(q,rev),600)}
+$('picker').onclose=()=>{clearTimeout(pending);revision++}
+function choose(s){current=s;string=step=shift=0;hits.clear();job++;$('notice').textContent='';analysis='';$('picker').close();render()}
+$('song').onclick=()=>{$('query').value='';list();$('picker').showModal()};$('query').oninput=list;$('add').onclick=()=>{let s=[$('query').value.trim(),'My songs',+$('custom').value];library.push(s);localStorage.fwSongs=JSON.stringify(library.slice(4).map(s=>s.slice(0,3)));choose(s)}
+function audio(){ctx??=new AudioContext();ctx.resume()}
+function play(m){audio();let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.value=hz(m);o.type='triangle';g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.19,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.55);o.connect(g).connect(ctx.destination);o.start();o.stop(t+.56);ignore=performance.now()+580}
+function dial(){return '<div class=dial><svg viewBox="0 0 360 196">'+Array.from({length:61},(_,i)=>'<path transform="rotate('+((i-30)*2.8)+' 180 180)" stroke="'+(Math.abs(i-30)<4?'#82ddb1':i%5?'#626665':'#dfdfd9')+'" stroke-width="2" d="M180 12v'+(i%5?10:21)+'"/>').join('')+'<path id=pointer fill="#ff9359" d="M176 7h8l-4 56Z"/><g fill="#aaa" font-size="13"><text x="8" y="192">♭ −50</text><text x="316" y="192">+50 ♯</text></g></svg><div class=read><div id=note></div><small id=freq></small></div></div><div id=feedback></div>'}
+function reset(){hold=0;if(!$('note'))return;$('note').textContent=nameOf(target());$('freq').textContent=hz(target()).toFixed(1)+' Hz';$('pointer').style.opacity=.35;$('pointer').removeAttribute('transform');$('feedback').textContent=mode===0?'Pluck string '+(6-string):'Sing '+nameOf(target())}
+function render(){
+clearInterval(timer);timer=null;$('title').textContent=current[0];$('artist').textContent=current[1];document.querySelector('nav').innerHTML=['Tuner','Tabs','Vocals','Key scan'].map((n,i)=>'<button class="'+(mode===i?'on':'')+'" onclick="mode='+i+';render()">'+n+'</button>').join('')
+let p=$('panel')
+if(!mode&&current[2]==null){p.innerHTML='<h2>Choose the tuning</h2><p>This recording has no verified tuning yet. Check the tab for your version, then choose the matching tuning here.</p><a target=_blank rel=noopener href="'+tabs(full(current))+'">Look up tabs & tuning ↗</a><select aria-label=Tuning id=tuning><option disabled selected>Select tuning</option>'+options+'</select>';$('tuning').onchange=e=>{current[2]=+e.target.value;save();render()};return}
+if(!mode){p.innerHTML='<div class=row><select aria-label=Tuning id=tuning>'+options+'</select><small style="text-align:right">A4 · 440 Hz</small></div>'+dial()+'<div class=strings>'+tune().map((m,i)=>'<button class="'+(i===string?'on':'')+'" onclick="string='+i+';render()">'+names[m%12]+'<span>'+ (6-i)+'</span></button>').join('')+'</div><div class=row><button onclick="play(target())">▷ Hear note</button><button class=primary onclick="string=(string+1)%6;render()">Next string →</button></div><p class=center>Select a string from thickest to thinnest. Turn the peg slowly while watching the meter.</p>';$('tuning').value=current[2];$('tuning').onchange=e=>{current[2]=+e.target.value;save();render()};reset()}
+if(mode===1&&current[2]==null){p.innerHTML='<h2>Song tabs</h2><a class=accent target=_blank rel=noopener href="'+tabs(full(current))+'">Find tabs on Ultimate Guitar ↗</a><p>Choose your version, then set its tuning in the tuner.</p><button onclick="mode=0;render()">Set tuning</button>';return}
+if(mode===1){let notes=current[4]||[0,2,3,4,5,4,3,2].map(i=>tune()[i]),pos=notes.map(n=>tune().findLastIndex(m=>m<=n));p.innerHTML='<h2>'+(current[4]?'Melody tab':'Open-string warmup')+'</h2><small>'+tunings[current[2]]+' · High string on top</small><pre></pre><button id=listen>▶ Play slowly</button><a target=_blank rel=noopener href="https://www.ultimate-guitar.com/search.php?search_type=title&value='+encodeURIComponent(full(current))+'">Find full song tabs on Ultimate Guitar ↗</a>';$('panel').querySelector('pre').textContent=tune().map((m,i)=>names[m%12].padEnd(2)+'|'+notes.map((n,j)=>pos[j]===i?String(n-m).padStart(2,'-')+'-':'---').join('')+'|').reverse().join('\n');$('listen').onclick=()=>sequence(notes,true)}
+if(mode===2){p.innerHTML='<div class=row><b>'+(current[5]?'Imported phrase':current[4]?'Melody practice':'Pitch warmup')+'</b><button onclick="shift-=12;if(shift< -12)shift=12;hits.clear();render()">Octave '+(shift/12||'0')+' ↕</button></div>'+dial()+'<div class=roll></div><div class=row><button onclick="play(target())">Hear note</button><button id=listen onclick="sequence(mel(),true)">▶ Listen</button><button id=sing class=primary onclick="sequence(mel(),false)">Sing along</button></div><p id=score>Tap a bar to practice one note. Enable the mic and hold it until the bar turns green.</p><label class=file>Import solo singing<input type=file accept="audio/*" onchange="importAudio(this,true)"></label><small>Uses the first 15 seconds of a clear solo voice. Estimated notes play at an even pace.'+(!current[4]?' This warmup is not the song melody.':'')+'</small>';bars();reset()}
+if(mode===3){p.innerHTML='<h2>Find key changes</h2><p>Choose a recording to estimate the key every eight seconds. Chord changes and relative minors can look like shifts in key.</p><label class=file>Choose audio file<input type=file accept="audio/*" onchange="importAudio(this,false)"></label><small>First 5 minutes · Best with clear harmony</small><p id=result></p><audio controls hidden></audio>';$('result').textContent=analysis;if(current.url){let a=p.querySelector('audio');a.src=current.url;a.hidden=false}}
+}
+function bars(){let a=mel(),min=Math.min(...a);document.querySelector('.roll').innerHTML=a.map((m,i)=>'<button aria-label="'+nameOf(m+shift)+'" class="'+(step===i?'on ': '')+(hits.has(i)?'hit':'')+'" style="height:'+(25+70*(m-min)/Math.max(1,Math.max(...a)-min))+'%" onclick="step='+i+';render();play(target())">'+(a.length<17?names[m%12]:'')+'</button>').join('')}
+function sequence(notes,sound){if(timer){render();return}if(!sound&&!stream){$('score').textContent='Enable the microphone first.';return}if(sound)audio();let i=0;if(mode===2)hits.clear();$(sound?'listen':'sing').textContent='■ Stop';function tick(){if(i>=notes.length){render();if(!sound)$('score').textContent=hits.size+' of '+notes.length+' pitches matched. Tap a missed bar to retry.';return}if(mode===2){step=i;bars();reset()}if(sound)play(notes[i]+(mode===2?shift:0));i++}timer=setInterval(tick,sound?650:1100);tick()}
+function pitch(x,sr){
+let n=x.length>>1,sum=0,prev=1,best=1,lag=0,d=[]
+for(let j=0;j<n;j+=3)sum+=x[j]**2
+if(sum/n<.000003)return 0
+for(let k=1;k<=Math.min(n-1,sr/55);k++){let a=0,b=0;for(let j=0;j<n;j+=3){let u=x[j],v=x[j+k];a+=(u-v)**2;b+=u*u+v*v}let val=d[k]=a/(b||1);if(k>sr/1100&&prev<d[k-2]&&prev<.16&&val>prev){lag=k-1;break}prev=val}
+if(!lag)return 0;let l=d[lag-1],r=d[lag+1];return sr/(lag+.5*(l-r)/(l+r-2*d[lag]||1))}
+function key(x,sr,start){
+let c=Array(12).fill(0),n=Math.floor(sr*.16),power=0
+for(let t=start;t+n<=Math.min(x.length,start+8*sr);t+=Math.floor(sr*.33)){
+let v=Array(12).fill(0)
+for(let m=36;m<=83;m++){let z=2*Math.cos(2*Math.PI*hz(m)/sr),a=0,b=0;for(let j=0;j<n;j++){let u=x[t+j]+z*a-b;b=a;a=u}v[m%12]+=Math.sqrt(Math.max(0,a*a+b*b-z*a*b))}
+let total=v.reduce((a,b)=>a+b);if(total>1){power++;v.forEach((y,i)=>c[i]+=y/total)}}
+if(!power)return 'Unclear'
+let scores=[]
+;[[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17]].forEach((v,j)=>{let mu=v.reduce((a,b)=>a+b)/12,sd=Math.hypot(...v.map(y=>y-mu));names.forEach((label,i)=>scores.push([v.reduce((s,y,k)=>s+(y-mu)*c[(k+i)%12],0)/sd,label+(j?' minor':' major')]))})
+return scores.sort((a,b)=>b[0]-a[0])[0][1]}
+async function importAudio(el,vocal){
+let f=el.files[0];if(!f)return;let token=++job;$('notice').textContent='Reading audio…'
+try{let off=new OfflineAudioContext(1,1,12000),buf=await off.decodeAudioData(await f.arrayBuffer()),x=buf.getChannelData(0),sr=buf.sampleRate;if(job!==token)return
+if(vocal){let a=[],last=0,count=0;for(let i=0;i+1024<x.length&&i<15*sr&&a.length<28;i+=600){let m=Math.round(69+12*Math.log2(pitch(x.subarray(i,i+1024),sr)/440));if(m===last)count++;else count=1;if(count===3&&m>=40&&m<=84)a.push(m);last=m}if(!a.length)throw Error();current[4]=a;current[5]=true;step=shift=0;hits.clear();render()}
+else{if(current.url)URL.revokeObjectURL(current.url);current.url=URL.createObjectURL(f);analysis='';let last='';for(let i=0;i<Math.min(x.length,300*sr);i+=8*sr){if(token!==job)return;let k=key(x,sr,i),s=i/sr;analysis+=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'   '+k+(last&&last!==k&&k!='Unclear'&&last!='Unclear'?'  • Possible change':'')+'\n';last=k;if($('result'))$('result').textContent=analysis;await new Promise(r=>setTimeout(r,0))}render()}
+$('notice').textContent=''}catch{$('notice').textContent='Could not read enough audio. Try a clear WAV or MP3.'}}
+$('mic').onclick=async()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(clipURL);$('mic').className='';$('mic').textContent='● Enable mic';$('status').textContent='Microphone off';reset();return}
+try{audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});an=ctx.createAnalyser();an.fftSize=ctx.sampleRate>55000?8192:4096;ctx.createMediaStreamSource(stream).connect(an);let x=new Float32Array(an.fftSize);$('mic').className='on';$('mic').textContent='● Mic on · Stop';$('notice').textContent='';$('status').textContent='Listening locally · Play or sing one note at a time'
+clipURL=setInterval(()=>{if(!$('note')||performance.now()<ignore)return;an.getFloatTimeDomainData(x);let f=pitch(x,ctx.sampleRate);if(!f){reset();return}let m=69+12*Math.log2(f/440),d=Math.round(100*(m-target())),ok=Math.abs(d)<=(mode?30:5);$('pointer').style.opacity=1;$('pointer').setAttribute('transform','rotate('+Math.max(-84,Math.min(84,d*1.68))+' 180 180)');$('freq').textContent='Heard '+nameOf(Math.round(m))+' · '+f.toFixed(1)+' Hz';$('feedback').textContent=(ok?'On pitch':mode?(d<0?'Sing higher ↑':'Sing lower ↓'):Math.abs(d)>350?'Check string':d<0?'Tune up ↑':'Tune down ↓')+' · '+d+' cents';if(mode===2){hold=ok?hold+1:0;if(hold===3){hits.add(step);bars()}}},65)
+}catch{$('notice').textContent='Allow microphone access in your browser and retry. Reference tones still work.'}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)$('mic').click()})
+render()
+</script></html>
