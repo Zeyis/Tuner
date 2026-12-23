@@ -2,12 +2,16 @@
 
 Recovered on 2026-12-23 from the original ChatGPT-hosted Fretwave Studio site.
 
-`index.html` is a byte-for-byte copy of the page that site served:
+The first commit's `index.html` (`efbd98d`) is a byte-for-byte copy of the page that site served:
 
 - Size: 19,145 bytes
 - SHA-256: `bc6d3038fd06a369136137dd8a1f8bb6e7fc151eec5c5ccea7b1c90e8f506cd6`
 
 The page contains all of its CSS, JavaScript and graphics inline. It loads no other files from the original site and has no backend.
+
+## Changes since recovery
+
+- **Built-in melodies fixed.** Amazing Grace, Ode to Joy and River Bend store their notes at position 3 of the song entry, but the original app read position 4, so Tabs and Vocals always showed a generic warmup. The app now reads position 3.
 
 ## Not recovered
 
@@ -33,8 +37,7 @@ Not tested: a real guitar, voice or microphone, and a physical iPhone.
 
 ## Known issues in the original
 
-These were present on the original site and are left unchanged.
+These were present on the original site and are unchanged.
 
-- **Built-in melodies never appear.** Amazing Grace, Ode to Joy and River Bend store their notes at position 3 of the song entry, but the app reads position 4. Tabs shows the open-string warmup and Vocals shows the pitch warmup instead.
 - **Tunings are presets.** There is no way to set individual string notes.
 - **Full song tabs are not shown in the app.** Tab lookup opens Ultimate Guitar.
