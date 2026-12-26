@@ -2,6 +2,21 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101111;color:#f8f5ed;font:15px Arial,sans-serif}main{width:min(660px,94%);margin:auto;padding:24px 0 50px}header,.row,nav{display:flex;align-items:center;gap:10px}header{justify-content:space-between;margin-bottom:24px}strong{font-size:24px;letter-spacing:-1px}strong svg{vertical-align:middle;margin-right:7px}button,select,input,a,label.file{background:#2a2b2b;color:inherit;font:600 14px Arial;border:1px solid #393a39;border-radius:12px;padding:13px;cursor:pointer;min-width:0;text-decoration:none;text-align:center}button:hover,a:hover,label:hover{border-color:#ff9258}small,p,summary{color:#b3b5b3;line-height:1.5}small,.cap{font:12px monospace;letter-spacing:1px}#song{display:flex;width:100%;align-items:center;text-align:left;gap:16px;padding:12px;background:#1e1f1f}#cover{width:68px;height:68px;border-radius:7px;background:repeating-radial-gradient(circle at 74% 84%,#221913 0px 2px,transparent 3px 5px),linear-gradient(135deg,#ffbc71,#ef602d);flex:none}#title{display:block;font-size:22px;letter-spacing:-.6px;margin-bottom:6px}#artist{letter-spacing:0}nav{margin:18px 0 12px;gap:4px;background:#1b1c1c;border-radius:14px;padding:5px}nav button{flex:1;background:none;border:0;color:#aaa;padding:12px 2px}nav .on{background:#363735;color:white;box-shadow:0 2px 5px #111}section,dialog{background:#1c1d1d;border:1px solid #343635;border-radius:22px;padding:clamp(14px,4vw,26px);color:inherit}dialog{width:min(440px,95%)}dialog::backdrop{background:#000b}dialog button,dialog input,dialog select{width:100%;margin:4px 0}#songs button{text-align:left;background:transparent}#songs{max-height:35vh;overflow:auto}.row>*{flex:1}.accent,.on{color:#ff9966}button.primary,.strings .on{background:#ff9359;color:#20160e;border-color:transparent}#mic{border-radius:30px}#mic.on{color:#81e4b2}.strings{display:flex;gap:6px;margin:22px 0 14px}.strings button{flex:1;padding:12px 0;font-size:21px}.strings span{display:block;font:11px monospace;margin-top:6px;opacity:.75}.dial{position:relative;max-width:450px;margin:12px auto 0;text-align:center}.dial svg{display:block;width:100%}.read{position:absolute;bottom:0;width:100%}#note{font:bold clamp(48px,13vw,80px) Arial;letter-spacing:-3px}#feedback{text-align:center;margin:12px 0;font-size:17px;color:#ffc196}#status{text-align:center;font-size:13px}h2{margin-top:0;letter-spacing:-.7px}.file,a{display:block;margin:12px 0}input[type=file]{display:none}.roll{display:flex;height:140px;align-items:end;gap:3px;margin:20px 0;background:repeating-linear-gradient(#ffffff0c 0 1px,transparent 1px 20px)}.roll button{padding:0;flex:1;border:0;background:#505454;font-size:11px}.roll .on{background:#ff9359;color:black}.roll .hit{background:#80dab1;color:black}pre{overflow:auto;line-height:1.65;color:#ffc196}summary{cursor:pointer}#result{white-space:pre-line;line-height:1.7}.center{text-align:center}#panel select{max-width:65%}#notice{color:#ffbc91}audio{width:100%}
 [hidden]{display:none!important}#songs{max-height:none;overflow:visible}#matches{max-height:42dvh;overflow:auto}#matches button{text-align:left;background:transparent;font-size:16px;overflow-wrap:anywhere}#matches span{display:block;color:#bbb;font:13px Arial;margin-top:5px}#message{font-size:13px;color:#ffb184}#query{font-size:16px;text-align:left;cursor:text}#picker{max-height:94dvh}#title{overflow-wrap:anywhere}#song>span{min-width:0}#song>span:last-child{flex-shrink:0}#song #cover{width:58px;height:58px}#artist{overflow-wrap:anywhere}#searchOpen{width:100%;text-align:left;margin-bottom:12px;background:#191a1a;color:#ccc}summary{padding:8px 0}
+nav button{font-size:clamp(11px,3.4vw,14px)}
+#lesson select,#lesson textarea{display:block;width:100%;font-size:16px}
+#lesson textarea{margin:7px 0 16px;padding:10px;border:1px solid #484847;border-radius:10px;color:inherit;background:#151616;font-family:inherit}
+#lesson h2,#lesson h3{margin:9px 0 14px}
+#lesson .choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+#lesson [aria-pressed=true]{border-color:#ff9359;color:#ffab7c;background:#392920}
+#lesson .practice{background:#121414;border-radius:15px;padding:14px;margin:16px 0}
+#lesson p{color:#d0d2cf}#lesson small{letter-spacing:.3px}
+#lesson hr{border:0;border-top:1px solid #393939;margin:24px 0}
+#lesson button,#lesson a{padding:12px 9px;display:inline-block;margin:2px 0}
+#lesson summary{cursor:pointer;padding:16px 0}
+#tiles{display:flex;gap:2px}
+#tiles button{flex:1;padding:14px 0;border-radius:4px;font-size:12px}
+#tiles button:is(:first-child,:last-child){background:#ff995d;color:#20160e}
+#tiles button.lit{background:#84e5b6;color:#121414}
 </style>
 <main><header><strong><svg width="33" height="32" viewBox="0 0 33 32" stroke="#ff9359" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v18M17 3v26M24 9v14M31 14v4"/></svg>Fretwave</strong><button id=mic>● &nbsp; Enable mic</button></header>
 <div id=notice role=status></div><button id=searchOpen onclick="$('song').click()">⌕ &nbsp; Search songs or artists</button><button id=song><span id=cover></span><span style="flex:1"><b id=title></b><small id=artist></small></span><span class=accent>Change ⌄</span></button>
@@ -58,8 +73,8 @@ function play(m){audio();let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.c
 function dial(){return '<div class=dial><svg viewBox="0 0 360 196">'+Array.from({length:61},(_,i)=>'<path transform="rotate('+((i-30)*2.8)+' 180 180)" stroke="'+(Math.abs(i-30)<4?'#82ddb1':i%5?'#626665':'#dfdfd9')+'" stroke-width="2" d="M180 12v'+(i%5?10:21)+'"/>').join('')+'<path id=pointer fill="#ff9359" d="M176 7h8l-4 56Z"/><g fill="#aaa" font-size="13"><text x="8" y="192">♭ −50</text><text x="316" y="192">+50 ♯</text></g></svg><div class=read><div id=note></div><small id=freq></small></div></div><div id=feedback></div>'}
 function reset(){hold=0;if(!$('note'))return;$('note').textContent=nameOf(target());$('freq').textContent=hz(target()).toFixed(1)+' Hz';$('pointer').style.opacity=.35;$('pointer').removeAttribute('transform');$('feedback').textContent=mode===0?'Pluck string '+(6-string):'Sing '+nameOf(target())}
 function render(){
-clearInterval(timer);timer=null;$('title').textContent=current[0];$('artist').textContent=current[1];document.querySelector('nav').innerHTML=['Tuner','Tabs','Vocals','Key scan'].map((n,i)=>'<button class="'+(mode===i?'on':'')+'" onclick="mode='+i+';render()">'+n+'</button>').join('')
-let p=$('panel')
+clearInterval(timer);timer=null;$('title').textContent=current[0];$('artist').textContent=current[1];document.querySelector('nav').innerHTML=['Tuner','Tabs','Vocals','Key scan','Learn'].map((n,i)=>'<button class="'+(mode===i?'on':'')+'" onclick="mode='+i+';render()">'+n+'</button>').join('')
+let p=$('panel');if(mode===4)return learn(p)
 if(!mode&&current[2]==null){p.innerHTML='<h2>Choose the tuning</h2><p>This recording has no verified tuning yet. Check the tab for your version, then choose the matching tuning here.</p><a target=_blank rel=noopener href="'+tabs(full(current))+'">Look up tabs & tuning ↗</a><select aria-label=Tuning id=tuning><option disabled selected>Select tuning</option>'+options+'</select>';$('tuning').onchange=e=>{current[2]=+e.target.value;save();render()};return}
 if(!mode){p.innerHTML='<div class=row><select aria-label=Tuning id=tuning>'+options+'</select><small style="text-align:right">A4 · 440 Hz</small></div>'+dial()+'<div class=strings>'+tune().map((m,i)=>'<button class="'+(i===string?'on':'')+'" onclick="string='+i+';render()">'+names[m%12]+'<span>'+ (6-i)+'</span></button>').join('')+'</div><div class=row><button onclick="play(target())">▷ Hear note</button><button class=primary onclick="string=(string+1)%6;render()">Next string →</button></div><p class=center>Select a string from thickest to thinnest. Turn the peg slowly while watching the meter.</p>';$('tuning').value=current[2];$('tuning').onchange=e=>{current[2]=+e.target.value;save();render()};reset()}
 if(mode===1&&current[2]==null){p.innerHTML='<h2>Song tabs</h2><a class=accent target=_blank rel=noopener href="'+tabs(full(current))+'">Find tabs on Ultimate Guitar ↗</a><p>Choose your version, then set its tuning in the tuner.</p><button onclick="mode=0;render()">Set tuning</button>';return}
@@ -96,5 +111,86 @@ try{audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancell
 clipURL=setInterval(()=>{if(!$('note')||performance.now()<ignore)return;an.getFloatTimeDomainData(x);let f=pitch(x,ctx.sampleRate);if(!f){reset();return}let m=69+12*Math.log2(f/440),d=Math.round(100*(m-target())),ok=Math.abs(d)<=(mode?30:5);$('pointer').style.opacity=1;$('pointer').setAttribute('transform','rotate('+Math.max(-84,Math.min(84,d*1.68))+' 180 180)');$('freq').textContent='Heard '+nameOf(Math.round(m))+' · '+f.toFixed(1)+' Hz';$('feedback').textContent=(ok?'On pitch':mode?(d<0?'Sing higher ↑':'Sing lower ↓'):Math.abs(d)>350?'Check string':d<0?'Tune up ↑':'Tune down ↓')+' · '+d+' cents';if(mode===2){hold=ok?hold+1:0;if(hold===3){hits.add(step);bars()}}},65)
 }catch{$('notice').textContent='Allow microphone access in your browser and retry. Reference tones still work.'}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)$('mic').click()})
+// Learning preferences stay in this browser. Only the learner shares the prompt.
+const courses=[
+ ['One fret, one step',1,'A fret is like a rung on a ladder. Going to the next rung raises the pitch by one small step, called a semitone.','Move one fret toward the guitar body. The vibrating part of the string gets shorter, so the sound goes higher.'],
+ ['Intervals',3,'Imagine stairs with numbered tiles. From tile 2 to tile 5 you take three steps. The distance between two pitches is called an interval.','Count the moves, skipping the starting fret. Three frets on one string make three semitones, an interval called a minor third.'],
+ ['Octaves',12,'Think of a spiral staircase. After 12 steps you face the same direction, one floor higher. The note name repeats at a higher pitch.','Move 12 frets up one string. The pitch doubles in frequency. You hear the same note name one octave higher.']
+]
+const ways=['Show me','By ear','Analogy','Step by step']
+let student={topic:0,way:0,start:0,helps:'',known:'',stuck:''}
+try{Object.assign(student,JSON.parse(localStorage.fwLearner||'{}'))}catch{}
+function learn(p){
+ const s=student, [title,gap,analogy,explain]=courses[s.topic],base=sets[current[2]??0][0],start=s.start,end=start+gap
+ const note=i=>nameOf(base+i)
+ const fields=[['helps','How do you learn best?','Give me one example before the theory.'],['known','What already makes sense?','I can read tabs and play open chords.'],['stuck','Where do you get lost?','Why does the same note appear twice?']]
+ p.innerHTML=`<div id="lesson">
+ <small class="accent">LEARN / GUITAR</small>
+ <h2>What makes it click?</h2>
+ <select id="topic" aria-label="Lesson">${courses.map(([t],i)=>'<option value="'+i+'">'+t+'</option>').join('')}</select>
+ <div class="choices">${ways.map((w,i)=>'<button aria-pressed="'+(i===s.way)+'">'+w+'</button>').join('')}</div>
+ <div class="practice"><small>${current[2]==null?'Standard example':tunings[current[2]]} · Thickest string</small>
+ <h3>${note(start)} → ${note(end)}</h3>
+ <div id="tiles">${Array.from({length:gap+1},(_,i)=>'<button aria-label="Fret '+(start+i)+', '+note(start+i)+'">'+(start+i)+'</button>').join('')}</div>
+ <p>${[
+ 'Tap the numbered frets from left to right. Count the gaps between the orange ends. '+gap+' move'+(gap===1?'':'s')+' takes you from '+note(start)+' to '+note(end)+'.',
+ 'Close your eyes and play the pair twice. Can you hum the higher sound before you hear it again? The gap is '+gap+' fret'+(gap===1?'':'s')+'.',
+ analogy,
+ '1. '+(start?'Press fret '+start:'Play the open string')+'.<br>2. Move '+gap+' fret'+(gap===1?'':'s')+' toward the body.<br>3. Play again and compare.'
+ ][s.way]}</p>
+ <button id="pair" class="primary">Hear both</button> <button id="again">Explain differently</button>
+ <p>${explain}</p></div>
+ <b>Try it somewhere else</b>
+ <p>Start at fret ${start+2}. Where do you land after the same move up?</p>
+ <div class="row" id="answers"></div><p id="result" role="status"></p>
+ <button id="move" hidden>Show that position →</button>
+ <hr><h3>Teach me my way</h3>
+ <p>Pick a style above for this lesson. Add your own words below for an AI teacher. Your notes stay in this browser until you share them.</p>
+ ${fields.map(([id,label,hint])=>'<label>'+label+'<textarea rows="2" id="'+id+'" placeholder="'+hint+'"></textarea></label>').join('')}
+ <button id="adapt">Match lesson by keywords</button><p id="match" role="status"></p>
+ <details><summary>Review my AI lesson request</summary><textarea id="draft" aria-label="Teacher request" rows="8" readonly></textarea></details>
+ <button id="copy" class="primary">Copy for AI teacher</button>
+ <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT ↗</a>
+ <p id="copied" role="status">Paste the request into ChatGPT or Claude to start the conversation.</p>
+ <button id="clear">Clear my learning notes</button></div>`
+ function saveLesson(){
+ try{localStorage.fwLearner=JSON.stringify(s)}catch{$('match').textContent='Storage unavailable. Notes last for this visit.'}
+ $('draft').value=['Be my interactive guitar teacher. Teach '+title+' using '+ways[s.way].toLowerCase()+'.','Example: '+note(start)+' to '+note(end)+' on the thickest string, frets '+start+' to '+end+'.',...fields.map(([id,q])=>q+' '+(s[id]||'Ask me.')),'Start from what I know. Use my own analogy or connect the difficult part to a familiar action. Skip what I already understand. Give one short explanation and one thing to play. Ask me to try it in another position and wait. If I get stuck, ask where and switch approaches.'].join('\n')
+ }
+ for(const [id] of fields){$(id).value=s[id];$(id).oninput=e=>{s[id]=e.target.value;saveLesson()}}
+ function change(patch){Object.assign(s,patch);saveLesson();render()}
+ $('topic').value=s.topic
+ $('topic').onchange=e=>change({topic:+e.target.value,start:0})
+ p.querySelectorAll('.choices button').forEach((b,i)=>b.onclick=()=>change({way:i}))
+ const tiles=[...$('tiles').children]
+ function sound(i){tiles.forEach((b,j)=>b.classList.toggle('lit',i===j));play(base+start+i)}
+ tiles.forEach((b,i)=>b.onclick=()=>{clearTimeout(timer);sound(i)})
+ $('pair').onclick=()=>{clearTimeout(timer);sound(0);timer=setTimeout(()=>sound(gap),720)}
+ $('again').onclick=()=>change({way:(s.way+1)%ways.length})
+ const goal=end+2
+ for(const n of [goal-1,goal,goal+1].sort((a,b)=>(a*7+start)%5-(b*7+start)%5)){
+ const b=document.createElement('button');b.textContent=n
+ b.onclick=()=>{
+ $('result').textContent=n===goal?'Exactly. The starting note changed, but the distance stayed the same.':'That moves '+(n-start-2)+' frets. Try '+(n<goal?'one more':'one fewer')+'.'
+ $('move').hidden=n!==goal||goal+2>22
+ };$('answers').append(b)
+ }
+ $('move').onclick=()=>change({start:start+2})
+ $('adapt').onclick=()=>{
+ const problem=s.stuck.toLowerCase()
+ const topic=/octave|repeat|same note/.test(problem)?2:/interval|distance|how far/.test(problem)?1:/half step|semitone|one fret/.test(problem)?0:s.topic
+ const i=/don't|not |hate|avoid|never|can’t|can't/i.test(s.helps)?-1:[/visual|diagram|picture|see|show|color|map/i,/listen|hear|sound|\bear\b|hum/i,/analogy|analogies|compare|metaphor|like a|story/i,/step|slow|simple|one at|break|plain/i].findIndex(re=>re.test(s.helps))
+ if(i<0&&topic===s.topic){$('match').textContent='Choose a style above. Your exact preference is included in the AI request.';return}
+ change({way:i<0?s.way:i,topic,start:topic===s.topic?s.start:0});$('lesson').scrollIntoView()
+ }
+ $('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('draft').value);$('copied').textContent='Copied. Paste into your AI chat to begin.'}
+ catch{p.querySelector('details').open=true;$('draft').select();$('copied').textContent='Copy the selected request manually.'}
+ }
+ $('clear').onclick=()=>change({helps:'',known:'',stuck:''})
+ saveLesson()
+}
+
 render()
 </script></html>
+
