@@ -17,6 +17,16 @@ nav button{font-size:clamp(11px,3.4vw,14px)}
 #tiles button{flex:1;padding:14px 0;border-radius:4px;font-size:12px}
 #tiles button:is(:first-child,:last-child){background:#ff995d;color:#20160e}
 #tiles button.lit{background:#84e5b6;color:#121414}
+#lesson progress{width:100%;height:6px;accent-color:#ff9359;margin-top:10px}
+#lesson #stage{margin-top:12px}
+#degrees{display:flex;justify-content:space-between;color:#999;font-size:19px}#degrees .accent{font-weight:bold;border-bottom:2px solid currentColor}
+#run,#groups,#chords{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+#run button{flex:1 0 56px;font-size:17px;max-width:96px;padding:10px 3px}
+#run span{display:block;font-size:11px;margin-top:6px;font-weight:400}
+#run button.active{background:#9bedc6;color:#101511}
+#lesson input[type=range]{width:100%;accent-color:#ff9359;padding:0}
+#lesson #pathTitle{overflow-wrap:anywhere}
+#lesson details[open] summary{color:#ffac77}
 </style>
 <main><header><strong><svg width="33" height="32" viewBox="0 0 33 32" stroke="#ff9359" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v18M17 3v26M24 9v14M31 14v4"/></svg>Fretwave</strong><button id=mic>● &nbsp; Enable mic</button></header>
 <div id=notice role=status></div><button id=searchOpen onclick="$('song').click()">⌕ &nbsp; Search songs or artists</button><button id=song><span id=cover></span><span style="flex:1"><b id=title></b><small id=artist></small></span><span class=accent>Change ⌄</span></button>
@@ -120,12 +130,159 @@ const courses=[
 const ways=['Show me','By ear','Analogy','Step by step']
 let student={topic:0,way:0,start:0,helps:'',known:'',stuck:''}
 try{Object.assign(student,JSON.parse(localStorage.fwLearner||'{}'))}catch{}
+let songView=true
+const stages=['Scale','Chord tones','First notes','Play through','Lead technique']
+function lessonData(key,minor){
+ const scale=(minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).map(v=>v+key)
+ const triads=scale.map((root,i)=>{
+  const tones=[0,2,4].map(d=>scale[(i+d)%7]%12)
+  const suffix=(tones[2]-root+24)%12===6?'dim':(tones[1]-root+24)%12===3?'m':''
+  return {tones,label:names[root%12]+suffix}
+ })
+ return {scale,triads}
+}
+function parsePhrase(raw){
+ return raw.trim()?raw.trim().split(/[\s,]+/).map(token=>{
+ const m=/^([A-G])([#b♯♭]?)([1-6])$/i.exec(token)
+ if(!m)return NaN
+ return 12*(1+Number(m[3]))+names.indexOf(m[1].toUpperCase())+(['#','♯'].includes(m[2])?1:m[2]?-1:0)
+ }):[]
+}
+function guitarSpot(m,strings){
+ const i=strings.findLastIndex(open=>open<=m)
+ return i<0||m-strings[i]>22?'Voice only':'S'+(6-i)+' · '+(m-strings[i])
+}
+function chordShape(tones,strings){
+ const top=strings.slice(3)
+ let best,score=Infinity
+ for(const order of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
+ const frets=order.map((v,i)=>(tones[v]-top[i]+72)%12)
+ const held=frets.filter(Boolean)
+ const cost=Math.max(...frets)+5*(held.length?Math.max(...held)-Math.min(...held):0)
+ if(cost<score){score=cost;best=frets}
+ }
+ return best
+}
+function songLesson(p){
+ const id='fwPath:'+JSON.stringify(current.slice(0,2)),river=current===library[3]&&!current[5]
+ const example=library.slice(1,4).includes(current)&&!current[5]
+ const state={key:0,minor:false,stage:0,chord:0,raw:'',part:0,offset:0,bpm:70,confirmed:example}
+ try{Object.assign(state,JSON.parse(localStorage.getItem(id)||'{}'))}catch{}
+ const strings=sets[current[2]??0]
+ function draw(){
+ clearInterval(timer)
+ const built=river?current[3].slice(state.part*8,state.part*8+8):current[3]||[]
+ const phrase=state.raw?parsePhrase(state.raw):built
+ if(state.offset>=phrase.length)state.offset=0
+ const {scale,triads}=lessonData(state.key,state.minor), chord=triads[state.chord]
+ const steps=scale.map(m=>60+m-(state.key>6?12:0))
+ const notes=steps.concat(steps[0]+12)
+ const shape=chordShape(chord.tones,strings),chordNotes=shape.map((f,i)=>strings[i+3]+f)
+ const phase=state.stage, fragment=phrase.slice(state.offset,state.offset+4)
+ const seq=[notes,chordNotes,fragment,phrase,fragment][phase]
+ const keyName=names[state.key]+(state.minor?' natural minor':' major')
+ const descriptions=[
+ 'Start on the orange note. Play each pitch up to the next orange note. The name repeats one octave higher.',
+ 'Take a scale note, skip one, take one, skip one, take one. The three underlined notes make '+chord.label+'. Tap another chord and watch which notes change.',
+ 'Learn four notes at a time. Say the fret numbers, play slowly, then try without looking.',
+ 'Join the groups. Play once with the guide, then try from memory. Use the rhythm from your own version.',
+ 'Choose a short group from your lead part. Play it cleanly before adding one technique. Compare both takes by ear.'
+ ]
+ p.innerHTML=`<div id="lesson"><div class="row"><b class="accent">Song path</b><button id="basics">Guitar basics</button></div>
+ <h2 id="pathTitle"></h2>
+ <small>${current[2]==null?'Standard example · tuning unknown':tunings[current[2]]} · ${state.raw?'Your notes':current[5]?'Estimated vocal notes':example?river?'Key change exercise':'Opening phrase only':'No built-in transcription'}</small>
+ ${river?'<div class="choices"><button id="first">Part 1 · C</button><button id="second">Part 2 · G</button></div>':''}
+ <details id="setup" ${state.confirmed?'':'open'}><summary>Set key &amp; add your notes</summary>
+ <p>Use the key of the section you’re learning. Check it in Key scan or use your own chart. Choose a new key when the harmony changes.</p>
+ <div class="row"><select aria-label="Root" id="root">${names.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')}</select><select id="kind" aria-label="Scale"><option>Major</option><option>Natural minor</option></select></div>
+ <label>Melody or solo notes (optional)<textarea id="phrase" rows="2" placeholder="Note names with octave, e.g. C4 E4 G4"></textarea></label>
+ <small>Enter your own notes separated by spaces. Clear to use the built-in or imported phrase.</small>
+ <p id="warn" role="alert"></p><button id="apply" class="primary">Use this section</button> <button id="scanKey">Key scan</button></details>
+ <div class="practice">
+ <small>${state.confirmed?keyName:'Example only · '+keyName} · STEP ${phase+1} / 5</small>
+ <select aria-label="Learning stage" id="stage">${stages.map(t=>'<option>'+t+'</option>').join('')}</select>
+ <progress max="5" value="${phase+1}"></progress>
+ <p>${descriptions[phase]}</p>
+ ${phase===1?'<div id="degrees">'+steps.map((n,i)=>'<span class="'+(chord.tones.includes(n%12)?'accent':'')+'">'+names[n%12]+'</span>').join('')+'</div><div id="chords"></div><p>'+chord.label+' = '+chord.tones.map(v=>names[v]).join(' + ')+' · Hold these three frets together and strum only strings 3, 2 and 1. These are chord options, not a song chart.</p>':''}
+ ${phase===2||phase===4?'<div id="groups"></div>':''}
+ <div id="run"></div>
+ <p id="tip"></p>
+ <div id="pace"><small>String 1 is thinnest · S2 · 3 means string 2, fret 3. Flat names are used throughout.</small>
+ <p><label>Practice speed · <output id="speedLabel"></output> bpm<input type="range" id="paceRange" min="40" max="120" step="5"></label></p>
+ <button id="demo" class="primary">Play slowly</button> <label><input type="checkbox" id="repeat"> Loop</label>
+ ${phase===1?'<button id="together">Hear together</button>':''}
+ <p><small>One note per beat for practice. Timing and fret positions are suggestions.</small></p></div>
+ ${phase===4?'<select id="tech" aria-label="Technique"><option>Slide</option><option>Hammer-on</option><option>Vibrato</option></select><p id="how"></p><small>Technique drills only. Check a performance or your own tab for the player’s exact fingering.</small>':''}
+ <div class="row"><button id="prev">Back</button><button id="next" class="primary">${phase===4?'Start over':'Next →'}</button></div></div>
+ <button id="mentor">Copy lesson &amp; preferences for AI</button><p id="sent" role="status"></p>
+ <textarea hidden readonly id="request" aria-label="Teacher request"></textarea></div>`
+ $('pathTitle').textContent=current[0]
+ $('root').value=state.key;$('kind').selectedIndex=+state.minor;$('phrase').value=state.raw
+ $('stage').selectedIndex=phase
+ function store(){try{localStorage.setItem(id,JSON.stringify(state))}catch{$('sent').textContent='Progress could not be saved.'}}
+ function update(patch){Object.assign(state,patch);draw()}
+ store()
+ $('basics').onclick=()=>{songView=false;render()}
+ $('scanKey').onclick=()=>{mode=3;render()}
+ if(river)['first','second'].forEach((x,i)=>$(x).onclick=()=>update({part:i,key:i*7,minor:false,chord:0,offset:0,stage:0,raw:'',confirmed:true}))
+ $('apply').onclick=()=>{
+ const raw=$('phrase').value.trim(),parsed=parsePhrase(raw)
+ if(parsed.length>256||parsed.some(m=>!Number.isFinite(m)))return $('warn').textContent='Use up to 256 notes like F#4 or Bb3, with octave 1–6.'
+ update({raw,key:+$('root').value,minor:!!$('kind').selectedIndex,offset:0,chord:0,confirmed:true})
+ }
+ $('stage').onchange=e=>update({stage:e.target.selectedIndex})
+ $('prev').disabled=!phase;$('prev').onclick=()=>update({stage:phase-1})
+ $('next').onclick=()=>update({stage:(phase+1)%5})
+ function choice(container,label,active,click){
+ const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',active);b.onclick=click;$(container).append(b);return b
+ }
+ if(phase===1)triads.forEach((c,i)=>choice('chords',c.label,i===state.chord,()=>update({chord:i})))
+ if($('groups'))for(let i=0;i<phrase.length;i+=4)choice('groups',(i+1)+'–'+Math.min(i+4,phrase.length),i===state.offset,()=>update({offset:i}))
+ const buttons=seq.map((m,i)=>{
+ const b=choice('run',nameOf(m),phase===1||m%12===state.key,()=>{stop();sound(i)})
+ const sub=document.createElement('span');sub.textContent=phase===1?'S'+(3-i)+' · '+shape[i]:guitarSpot(m,strings);b.append(sub);return b
+ })
+ function sound(i){
+ const m=seq[i],d=scale.findIndex(v=>v%12===m%12)
+ buttons.forEach((b,j)=>b.classList.toggle('active',i===j))
+ $('tip').textContent=nameOf(m)+' · '+(d<0?'Outside this scale. Check the key or listen for a passing tone.':'Scale step '+(d+1)+' · found in '+triads.filter(c=>c.tones.includes(m%12)).map(c=>c.label).join(', '))
+ play(m)
+ }
+ $('pace').hidden=!seq.length
+ $('tip').textContent=seq.length?'Tap a note to see which chords contain it.':'Add your notes above or import a solo melody in Vocals. No missing song notes are guessed.'
+ if(!seq.length)$('setup').open=true
+ function stop(){clearInterval(timer);timer=null;$('demo').textContent='Play slowly'}
+ $('paceRange').value=state.bpm;$('speedLabel').textContent=state.bpm
+ $('paceRange').oninput=e=>{stop();state.bpm=+e.target.value;$('speedLabel').textContent=state.bpm;store()}
+ $('demo').onclick=()=>{
+ if(timer)return stop()
+ let i=0
+ function tick(){if(i===seq.length){if(!$('repeat').checked)return stop();i=0}sound(i++)}
+ $('demo').textContent='Stop';tick();timer=setInterval(tick,60000/state.bpm)
+ }
+ if($('together'))$('together').onclick=()=>{stop();chordNotes.forEach(play)}
+ if(phase===4){
+ const show=()=>{
+ const pair=fragment.findIndex((m,i)=>fragment[i+1]===m+2&&m>strings[5]&&m<=strings[5]+18)
+ const hint=pair>=0&&$('tech').selectedIndex<2?' Now try notes '+(pair+1)+' and '+(pair+2)+' in this group on string 1, frets '+(fragment[pair]-strings[5])+' to '+(fragment[pair]-strings[5]+2)+'.':''
+ $('how').textContent=['Pick fret 5 on string 2 once. Keep pressing and glide to fret 7. Listen for one uninterrupted rise.','Hold fret 5 on string 2 with your index finger. Pick once, then drop your ring finger firmly onto fret 7 without picking again.','Hold fret 7 on string 2. Pick once, gently bend the string a little and release back to the starting pitch in slow pulses.'][$('tech').selectedIndex]+hint}
+ $('tech').onchange=show;show()
+ }
+ $('mentor').onclick=async()=>{
+ const request=['Teach me '+stages[phase]+' for '+current[0]+' by '+current[1]+'.',state.confirmed?'Working scale: '+keyName:'Ask about my key first.',phase===1?'Explain '+chord.label:phase===4?'Technique: '+$('tech').value:'',state.raw?'My notes: '+state.raw:'Use only material I provide for song-specific passages.',ways[student.way],student.helps,'I know: '+student.known,'I get lost here: '+student.stuck,'Give one playable step. Ask me to try it and wait. Explain how it fits the chord. Do not guess the artist’s technique.'].join('\n')
+ try{await navigator.clipboard.writeText(request);$('sent').textContent='Copied with your learning preferences. Paste into your AI chat.'}catch{$('request').hidden=false;$('request').value=request;$('request').select()}
+ }
+ }
+ draw()
+}
+
 function learn(p){
+ if(songView)return songLesson(p)
  const s=student, [title,gap,analogy,explain]=courses[s.topic],base=sets[current[2]??0][0],start=s.start,end=start+gap
  const note=i=>nameOf(base+i)
  const fields=[['helps','How do you learn best?','Give me one example before the theory.'],['known','What already makes sense?','I can read tabs and play open chords.'],['stuck','Where do you get lost?','Why does the same note appear twice?']]
  p.innerHTML=`<div id="lesson">
- <small class="accent">LEARN / GUITAR</small>
+ <button onclick="songView=true;render()">← Song path</button>
  <h2>What makes it click?</h2>
  <select id="topic" aria-label="Lesson">${courses.map(([t],i)=>'<option value="'+i+'">'+t+'</option>').join('')}</select>
  <div class="choices">${ways.map((w,i)=>'<button aria-pressed="'+(i===s.way)+'">'+w+'</button>').join('')}</div>
