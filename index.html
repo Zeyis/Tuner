@@ -104,6 +104,40 @@ nav button{min-height:44px}
 #beats .lit{background:#9be5c7;color:#122220}
 #bpm{display:block;width:100%;margin:12px 0}
 #beats,#distance,#mixBox{margin:18px 0}
+#panel.focus{background:radial-gradient(ellipse at 50% 23%,#213d39,transparent 55%),#10191b;border:1px solid #30433e}
+#coach{text-align:center;padding-bottom:8px}
+#coach .row{justify-content:space-between}
+#coach .row button{background:transparent;border-color:transparent;flex:0 1 auto;color:#bbe3d5}
+#coach button,#startGuide{min-height:46px;touch-action:manipulation}
+#trail{display:flex;gap:6px;margin:16px 0}
+#trail i{flex:1;height:4px;border-radius:8px;background:#344443}
+#trail .past{background:#83d7b4}#trail .now{background:#ffb279}
+#pulseArt{display:flex;align-items:center;justify-content:center;gap:5px;height:clamp(80px,17dvh,155px)}
+#pulseArt i{background:#9be5c7;border-radius:12px;width:6px;transition:transform .25s}
+#coach h1{font-size:clamp(23px,6vw,33px);letter-spacing:-1px;line-height:1.2;margin:10px 0}
+#coachLine{color:#d0dedb;min-height:3em;margin:12px auto 18px;max-width:33ch}
+#pads{display:flex;gap:10px}
+#pads button{flex:1;min-height:72px;font-size:18px;margin-bottom:14px}
+#pads .target{background:#443323;border-color:#ffb579;color:#ffd0a7;opacity:1}
+#action,#startGuide{display:block;width:100%;background:#a2edcb;color:#102c24;font-size:16px;font-weight:700;border:0;border-radius:16px;padding:16px}
+#listenMic{display:block;width:100%;margin:10px 0}
+#privacy{display:block;font-size:12px;margin-top:12px}
+#startGuide{text-align:left;margin:0 0 18px;padding:22px;background:linear-gradient(120deg,#b7f4d9,#79d5b1)}
+#startGuide b{display:block;font-size:23px;letter-spacing:-.7px;margin:8px 0}
+#startGuide span{font-size:13px;font-weight:600}
+#school summary{padding:18px 0;font-weight:650}
+#school details h2{display:none}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes voiceWave{from{transform:scaleY(.32)}to{transform:scaleY(1.2)}}
+ @keyframes arrive{from{transform:translateY(6px);opacity:.45}}
+ #coach:not([data-state=idle]) #pulseArt i{animation:voiceWave .46s ease-in-out alternate infinite}
+ #coach #pulseArt i:nth-child(2n){animation-delay:-.3s!important}
+ #coach #pulseArt i:nth-child(3n){animation-delay:-.6s!important}
+ #coach[data-state=listening] #pulseArt i{background:#ffb579;animation-duration:1s}
+ #coach[data-state=success] #pulseArt i{animation-iteration-count:2}
+ #coach,#pads button,#action,#lesson .practice{animation:arrive .25s ease-out}
+ button:active{transform:scale(.98)}
+}
 </style>
 <main><header><strong><svg width="33" height="32" viewBox="0 0 33 32" stroke="#ff9359" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v18M17 3v26M24 9v14M31 14v4"/></svg>Fretwave</strong><button id=mic>● &nbsp; Enable mic</button></header><nav aria-label="Practice tools"></nav><button hidden id="backLearn" onclick="go('learn')">← All lessons</button>
 <div id=notice role=status></div><button id=searchOpen onclick="$('song').click()"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>Search songs or artists</button><button id=song><span id=cover></span><span style="flex:1"><small id=songMeta></small><b id=title></b><small id=artist></small></span><span class=accent>Change ⌄</span></button>
@@ -231,7 +265,7 @@ function go(to){
 }
 function openPage(){
  page=location.hash.slice(1)||'learn'
- if(!routes.includes(page)&&!['frets','intervals','octaves','preferences','scales','chords','lead','song','ear','rhythm'].includes(page))page='learn'
+ if(!routes.includes(page)&&!['frets','intervals','octaves','preferences','scales','chords','lead','song','ear','rhythm','guided'].includes(page))page='learn'
  const idx=routes.indexOf(page)
  mode=idx<0?4:idx
  songView=true;jump=null
@@ -248,6 +282,137 @@ function openPage(){
  window.scrollTo(0,0)
  if(page==='preferences')$('helps').scrollIntoView({block:'center'})
 }
+// Short, local call-and-response lessons. Never send audio off device.
+let leaveCoach=()=>{}
+function guided(p){
+ const strings=sets[current[2]??0]
+ const base=strings[5], key='fwGuided:'+base
+ let pos=0,voice=!!synthAvailable()
+ function synthAvailable(){return window.speechSynthesis&&window.SpeechSynthesisUtterance}
+ try{pos=Number(localStorage.getItem(key))||0;voice=!!synthAvailable()&&localStorage.fwVoice!=='no'}catch{}
+ const levels=[[0,2],[2,4],[0,3],[3,5],[5,7],[7,8],[8,10],[10,12]]
+ if(!Number.isInteger(pos)||pos<0||pos>levels.length*3)pos=0
+ const synth=synthAvailable()?window.speechSynthesis:null
+ let hinted=false,active=true,owned=false,delay,serial=0,locked=false,answer,miss=0,ref=null
+ p.innerHTML=`<div id="coach">
+ <div class="row"><button id="quit">‹ Learn</button><button id="speak"></button></div>
+ <div id="trail"></div><div id="pulseArt" aria-hidden="true">${[10,22,38,26,55,36,21,32,14].map(v=>'<i style="height:'+v+'px"></i>').join('')}</div>
+ <small class="cap" id="part"></small><h1 id="task"></h1>
+ <p id="coachLine" role="status"></p><div id="pads"></div>
+ <button id="action"></button><button id="listenMic"></button>
+ <div class="row" id="support"><button id="slower">Show me</button><button id="hearAgain">Replay</button></div>
+ <small id="privacy">Pitch only · Audio stays here</small></div>`
+ const c=$('coach')
+ function later(fn,ms){clearTimeout(delay);delay=setTimeout(()=>{if(active)fn()},ms)}
+ function cancel(){serial++;clearTimeout(delay);if(voice)synth?.cancel();drillHear=null;c.dataset.state='idle';$('privacy').textContent='Pitch only · Audio stays here'}
+ function say(line,done){
+ cancel()
+ $('coachLine').textContent=line
+ const token=serial
+ let finished=false
+ function end(){if(finished||!active||serial!==token)return;finished=true;clearTimeout(delay);c.dataset.state='idle';if(done)done()}
+ if(!voice||!synth){end();return}
+ const msg=new SpeechSynthesisUtterance(line);msg.lang='en-US';msg.rate=.97
+ msg.onend=end;msg.onerror=end;c.dataset.state='speaking'
+ later(()=>{synth.cancel();end()},9000)
+ synth.speak(msg)
+ }
+ function save(){try{localStorage.setItem(key,pos)}catch{}}
+ function label(){ $('speak').textContent=voice?'Voice on':'Voice off';$('listenMic').textContent=stream?'Stop listening':'Play on guitar · Enable mic' }
+ $('speak').hidden=!synth
+ $('speak').onclick=()=>{
+ if(voice)synth.cancel()
+ voice=!voice;label();try{localStorage.fwVoice=voice?'yes':'no'}catch{}
+ say($('coachLine').textContent,()=>{if(!locked&&answer)listen()})
+ }
+ $('quit').onclick=()=>go('learn')
+ function pauseCoach(){if(document.hidden){cancel();if(stream)$('mic').click();label()}}
+ document.addEventListener('visibilitychange',pauseCoach)
+ leaveCoach=()=>{active=false;cancel();document.removeEventListener('visibilitychange',pauseCoach);if(stream)$('mic').click();leaveCoach=()=>{}}
+ $('listenMic').onclick=async()=>{
+ const start=!stream
+ $('listenMic').disabled=true
+ await $('mic').onclick()
+ owned=start&&!!stream
+ if(!active||document.hidden){if(owned)$('mic').click();$('listenMic').disabled=false;label();return}
+ $('listenMic').disabled=false;label()
+ if(start&&!stream){$('coachLine').textContent='Mic unavailable. Tap the fret instead.';return}
+ if(!stream){drillHear=null;c.dataset.state='idle';return}
+ if(!locked&&answer)demo()
+ }
+ function listen(){
+ if(!active||locked||!answer||!stream||document.hidden)return
+ let last=-1,count=0
+ c.dataset.state='listening';$('privacy').textContent='Listening for one pitch · Audio stays here'
+ ignore=Math.max(ignore,performance.now()+350)
+ drillHear=f=>{
+ const m=f?69+12*Math.log2(f/440):0,n=Math.round(m)
+ if(!f||Math.abs(n-m)>.35){count=0;return}
+ count=n===last?count+1:1;last=n
+ if(count===3)answer(n-base,true)
+ }
+ }
+ function demo(){
+ cancel();audio()
+ if(!answer||locked)return
+ play(base+ref);c.dataset.state='playing';ignore=performance.now()+900
+ later(()=>{c.dataset.state='idle';listen()},900)
+ }
+ $('hearAgain').onclick=demo
+ function draw(){
+ cancel();label();locked=false;answer=null;miss=0;hinted=false
+ const step=pos%3,k=Math.floor(pos/3),pair=levels[k]
+ $('trail').innerHTML=[0,1,2].map(i=>'<i class="'+(!pair||i<step?'past':i===step?'now':'')+'"></i>').join('')
+ $('pads').replaceChildren()
+ $('action').hidden=false;$('support').hidden=true;$('listenMic').hidden=!pair
+ if(!pair){
+ if(stream)$('mic').click()
+ $('part').textContent='8 rounds complete';$('task').textContent='You reached the octave.'
+ say('You went from the open string to fret twelve. Same note name, twice the frequency.')
+ $('action').textContent='Practice again';$('action').onclick=()=>{pos=0;save();draw()};return
+ }
+ const blind=step===2
+ ref=blind?pair[Math.floor(Math.random()*2)]:pair[step]
+ const where=ref?'fret '+ref:'the open string'
+ $('part').textContent='ROUND '+(k+1)+' / 8 · '+(current[2]==null?'Standard example':tunings[current[2]])
+ $('task').textContent=blind?'Which fret did you hear?':step?'Move up '+(ref-pair[0])+' fret'+(ref-pair[0]>1?'s':''):'Find '+where
+ const instruction=blind?'Listen. Then match either position on the thinnest string.':'On your thinnest string, '+(ref?'press just behind fret '+ref+'.':'play without pressing a fret.')
+ $('coachLine').textContent=instruction
+ $('action').textContent='Hear my example'
+ $('action').onclick=()=>{
+ audio();$('action').hidden=true;$('support').hidden=false
+ const buttons=pair.map(f=>{
+ const b=document.createElement('button');b.textContent=f?'Fret '+f:'Open'
+ b.onclick=()=>{if(!locked){play(base+f);answer(f,false)}}
+ $('pads').append(b);return b
+ })
+ function reveal(){hinted=true;buttons[pair.indexOf(ref)].classList.add('target')}
+ if(!blind)reveal()
+ $('slower').onclick=()=>{reveal();say(instruction+' Try the highlighted position.',listen)}
+ answer=(f,mic)=>{
+ if(locked)return
+ const correct=f===ref
+ cancel()
+ if(!correct){
+ miss++
+ const tip=f===ref-12||f===ref+12?'Same note name, different octave. Check the thinnest string.':f<ref?'Go higher. Move toward the guitar body.':'Go lower. Move toward the headstock.'
+ if(miss>=2)reveal()
+ say((mic?'I heard '+nameOf(base+f).replace('♭',' flat ')+'. ':'')+tip,listen)
+ return
+ }
+ const assisted=hinted;locked=true;reveal();buttons.forEach(b=>b.disabled=true)
+ $('support').hidden=true;$('action').hidden=false
+ $('action').textContent=blind?'Finish round →':step?'Try it by ear →':'Next position →'
+ $('action').onclick=()=>{pos++;save();draw()}
+ say((mic?'Pitch matched. ':'That’s the one. ')+(blind?'You found '+where+(assisted?' with a hint.':' by sound.'):step?'Now I’ll hide the hint.':'Keep that sound in mind.'))
+ c.dataset.state='success'
+ }
+ say(instruction,()=>{if(!locked)demo()})
+ }
+ }
+ draw()
+}
+
 function school(p){
  const lessons=[
  ['frets','Fretboard basics','Find your first notes','M4 5h16M4 12h16M4 19h16M9 3v18M16 3v18'],
@@ -264,9 +429,10 @@ function school(p){
  let stage=0
  try{stage=JSON.parse(localStorage.getItem('fwPath:'+JSON.stringify(current.slice(0,2))))?.stage||0}catch{}
  p.innerHTML=`<div id="school"><span class="cap">Fretwave studio</span><h1>Learn</h1>
+ <button id="startGuide" onclick="go('guided')"><span>GUIDED PRACTICE · STRING 1</span><b>Play with your coach →</b><span>Hear a note, match it, then try by ear.</span></button>
  <button id="resume" onclick="go('song')"><i id="mini"></i><span><small>SONG PATH · ${stage+1} / 5</small><b id="resumeTitle"></b><span>${stages[stage]} →</span></span></button>
  <div class="row"><button onclick="choosePath()">Choose a song</button><button onclick="go('preferences')">How I learn</button></div>
- <h2>Explore lessons</h2><div id="catalog">${lessons.map(([path,title,hint,icon])=>`<button onclick="go('${path}')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg><b>${title}</b><small>${hint}</small></button>`).join('')}</div></div>`
+ <details><summary>Explore lessons · 10 options</summary><div id="catalog">${lessons.map(([path,title,hint,icon])=>`<button onclick="go('${path}')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg><b>${title}</b><small>${hint}</small></button>`).join('')}</div></details></div>`
  $('resumeTitle').textContent=current[0];paintCover($('mini'),current)
 }
 function choosePath(){$('song').click()}
@@ -291,15 +457,23 @@ function ear(p){
 }
 
 function render(){
+ leaveCoach()
+ const focus=page==='guided'
+ document.querySelector('nav').hidden=focus
+ $('mic').hidden=focus
+ $('status').hidden=focus
+ $('panel').classList.toggle('focus',focus)
+
  clearInterval(beatTimer);beatTimer=null
  const home=mode===4&&page==='learn'
- for(const id of ['searchOpen','song','artTools'])$(id).hidden=home||['ear','rhythm'].includes(page)
- $('backLearn').hidden=home
+ for(const id of ['searchOpen','song','artTools'])$(id).hidden=focus||home||['ear','rhythm'].includes(page)
+ $('backLearn').hidden=home||focus
  $('panel').classList.toggle('school',home)
  document.title=home?'Learn · Fretwave':'Fretwave · Practice studio'
 
 clearInterval(timer);timer=null;showCover(current);$('title').textContent=current[0];$('artist').textContent=current[1];document.querySelector('nav').innerHTML=[4,0,1,2,3].map(i=>{const n=['Tuner','Tabs','Vocals','Key scan','Learn'][i];return '<button class="'+(mode===i?'on':'')+'" onclick="go(routes['+i+'])">'+n+'</button>'}).join('')
 let p=$('panel')
+ if(focus)return guided(p)
  if(home)return school(p)
  if(page==='rhythm')return rhythm(p)
  if(page==='ear')return ear(p)
