@@ -1,0 +1,29 @@
+workflows:
+  fretwave-ios:
+    name: Fretwave iPhone beta
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Fretwave
+    environment:
+      xcode: latest
+      node: 22
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.zeyis.fretwave
+    scripts:
+      - name: Test practice engine
+        script: node --test tests/*.test.mjs
+      - name: Package local iPhone app
+        script: bash release/prepare-ios.sh
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      - name: Build signed iPhone archive
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false

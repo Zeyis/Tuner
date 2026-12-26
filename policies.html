@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fretwave · Safety, support and privacy</title>
+<style>body{background:#10191b;color:#f5f4ee;font:17px/1.6 system-ui;max-width:650px;padding:24px;margin:auto}a{color:#a2edcb}h2{margin-top:38px}aside{background:#392b23;padding:16px;border-radius:14px}nav a{display:inline-block;padding:10px 12px 10px 0}</style>
+<a href="index.html#tuner">← Fretwave</a><h1>Practice with care</h1>
+<p>Fretwave by Zeyis · December 26, 2026</p>
+<nav><a href="#help">Support</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></nav>
+<aside>Forcing your voice can cause injury. Do not practice when hoarse or vocally tired. Stop if singing causes pain, tightness, fatigue or hoarseness. Rest your voice and consult a clinician for persistent, sudden or recurring changes. A pitch match cannot tell you whether singing is safe.</aside>
+<p>Stay near a comfortable speaking pitch. Use easy volume, take breaks and skip notes that feel difficult. Everyone’s voice develops differently. We cannot predict your range or how quickly you will improve.</p>
+<p>Voice education references include the <a href="https://www.nidcd.nih.gov/health/taking-care-your-voice">NIDCD voice care guide</a> and <a href="https://www.cuh.nhs.uk/patient-information/humming-exercises/">Cambridge University Hospitals humming guidance</a>. These organizations have not reviewed this app.</p>
+<h2 id="help">Support</h2>
+<p>For pitch detection, enable microphone access, use a quiet room and play a single note. When access is denied, check microphone permissions in your device or browser settings. Reference notes and manual exercises work without a mic. If a lesson is locked, check the selected song and the pass duration.</p>
+<p><a href="https://github.com/Zeyis/Tuner/issues/new">Request help or report a promotion on GitHub</a>. Include the screen name and device model. Reports are public and require a GitHub account. Do not post recordings, contact details, medical information or personal notes. For ad reports, include the promotion title.</p>
+<h2 id="privacy">Privacy policy</h2>
+<p>Fretwave has no sign-in, analytics SDK or third-party advertising SDK in this version. Microphone access is optional. The app analyzes pitch on the device and does not save or send microphone recordings. It reads selected audio files locally for pitch and key estimates. Imported audio and estimates can remain available until the session ends.</p>
+<p>Saved songs, selected tunings, learning notes, preferences, progress, cover thumbnails and access timestamps use local storage. A selected image is cropped to a square thumbnail. Data may remain until cleared, and device backups may include local data. Clearing site data or deleting the app may remove your library and passes.</p>
+<p>Searching the catalog sends your search text to Apple’s iTunes service and may send it to MusicBrainz. Automatic cover lookup may send the selected artist and title to Apple and load images from Apple. These services and web hosting providers receive normal network details such as IP address and may retain logs. Review <a href="https://www.apple.com/legal/privacy/">Apple privacy</a>, <a href="https://metabrainz.org/privacy">MetaBrainz privacy</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy</a>.</p>
+<p>Spoken prompts use your device’s speech service, which may use a network voice. Copying a teacher request puts the displayed practice details and learning notes on the system clipboard. They may sync across devices. You decide whether to paste into an external service. External sites and assistants apply their own policies. Do not put sensitive personal or health information in learning notes.</p>
+<p>The house promotion is the same for everyone. It does not use your voice, preferences or practice history for targeting. We store pass expiry locally. No advertising identifier is requested.</p>
+<button id="erase">Clear Fretwave data on this device</button><p id="result" role="status"></p>
+<script>
+document.getElementById('erase').onclick=()=>{
+ if(!confirm('Delete saved songs, cover thumbnails, preferences, notes, progress and passes here?'))return
+ for(const key of Object.keys(localStorage))if(/^fw(Songs|LastSong|Learner|Mix|Voice|Guided:|Path:|Artwork:|Pass:)/.test(key))localStorage.removeItem(key)
+ document.getElementById('result').textContent='Local records cleared. Close any other open Fretwave tabs to discard their in-memory copies.'
+}
+</script>
+<h2 id="terms">Terms of use</h2>
+<p>These terms describe the Fretwave practice service. Apple’s applicable license terms also apply to App Store distribution. Rights that cannot be waived by law remain in effect.</p>
+<h3>Practice and results</h3>
+<p>Use the exercises for music education and personal practice. Fretwave does not diagnose, treat or monitor injury. Feedback estimates pitch and can be wrong due to noise, harmonics, microphone placement and instrument tuning. It cannot assess anatomy or strain. Use listening levels you find comfortable. Stop if you feel discomfort. No exercise guarantees a particular range, performance standard, timeline or resemblance to a recording artist.</p>
+<h3>Access and promotions</h3>
+<p>Tuner and Tabs are free. Choosing to see one static Fretwave promotion and confirming the pass opens practice tools for the selected song for 24 hours. You can close the offer without claiming it. There is no purchase, subscription or automatic renewal. Passes are local, cannot be redeemed for cash and do not transfer between devices. The app checks expiry when opening or reloading a lesson.</p>
+<h3>Music and third-party material</h3>
+<p>Use only audio, notes and images you have permission to use. You retain your rights in material you supply. Search results identify recordings. A result does not include a license, complete score, full vocal line, authentic artist performance or official arrangement. Some exercises use generic warmups or user-supplied notes. External tab providers control their content, terms and availability.</p>
+<h3>Permitted use and availability</h3>
+<p>Do not interfere with other users or use the service to violate third-party rights. Features may change as testing and catalog support evolve. Keep independent copies of important work. Device storage, browser settings and updates can affect saved data. We make no guarantee of uninterrupted access. Use the support link above to flag errors, request corrections or report inappropriate content. Changes to this document will be dated here.</p></html>

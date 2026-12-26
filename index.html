@@ -138,16 +138,20 @@ nav button{min-height:44px}
  #coach,#pads button,#action,#lesson .practice{animation:arrive .25s ease-out}
  button:active{transform:scale(.98)}
 }
+#voice button,#gate button{width:100%;margin:5px 0;min-height:48px}
+#voice h2,#gate h2{margin:12px 0;overflow-wrap:anywhere}
+#voice #response{color:var(--mint)}aside{padding:14px;background:#30251e;color:#ffd5ae;border-radius:14px;margin:14px 0;font-size:14px}
+footer a{display:inline-block;margin:4px;font-size:13px}footer{text-align:center}
 </style>
 <main><header><strong><svg width="33" height="32" viewBox="0 0 33 32" stroke="#ff9359" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v18M17 3v26M24 9v14M31 14v4"/></svg>Fretwave</strong><button id=mic>● &nbsp; Enable mic</button></header><nav aria-label="Practice tools"></nav><button hidden id="backLearn" onclick="go('learn')">← All lessons</button>
 <div id=notice role=status></div><button id=searchOpen onclick="$('song').click()"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>Search songs or artists</button><button id=song><span id=cover></span><span style="flex:1"><small id=songMeta></small><b id=title></b><small id=artist></small></span><span class=accent>Change ⌄</span></button>
 <details id="artTools"><summary>Album artwork</summary><label class="file" tabindex="0" onkeydown="if(event.key==='Enter')$('artFile').click()">Choose photo<input id="artFile" type="file" accept="image/*"></label> <button id="resetArt">Restore default</button><p>Custom covers stay on this device.</p></details><section id=panel></section><p id=status>Microphone off · Audio stays on this device</p>
-<dialog id=picker><div class=row><strong>Songs</strong><button onclick="$('picker').close()">Done</button></div><input type=search autocomplete=off autofocus id=query placeholder="Song or artist" aria-label="Song or artist"><a id=direct hidden target=_blank rel=noopener>Search Ultimate Guitar tabs ↗</a><div id=matches><div id=songs></div><p role=status id=message></p><div id=online></div></div><details><summary>Add manually with tuning</summary><select id=custom></select><button class=primary id=add>Add song</button></details></dialog></main>
+<dialog id=picker><div class=row><strong>Songs</strong><button onclick="$('picker').close()">Done</button></div><input type=search autocomplete=off autofocus id=query placeholder="Song or artist" aria-label="Song or artist"><a id=direct hidden target=_blank rel=noopener>Search Ultimate Guitar tabs ↗</a><div id=matches><div id=songs></div><p role=status id=message></p><div id=online></div></div><details><summary>Add manually with tuning</summary><select id=custom></select><button class=primary id=add>Add song</button></details></dialog><footer><a href="policies.html">Safety, terms &amp; privacy</a><a href="policies.html#help">Support</a></footer></main>
 <dialog id="drill" aria-labelledby="round"></dialog>
 <script>
 const $=id=>document.getElementById(id),names='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' '),nameOf=m=>names[(m+120)%12]+(Math.floor(m/12)-1),hz=m=>440*2**((m-69)/12),tunings=['Standard','Half step down','Drop D','Whole step down','Open G'],sets=[[40,45,50,55,59,64],[39,44,49,54,58,63],[38,45,50,55,59,64],[38,43,48,53,57,62],[38,43,50,55,59,62]],options=tunings.map((x,i)=>'<option value='+i+'>'+x+'</option>').join('')
 let library=[['Nutshell','Alice in Chains',1],['Amazing Grace','Traditional • Opening phrase',0,[55,60,64,60,64,62,60,57,55]],['Ode to Joy','Beethoven • Opening phrase',0,[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62]],['River Bend','Fretwave • Key change exercise',2,[60,62,64,67,65,64,62,60,62,64,66,69,67,66,64,62]],...JSON.parse(localStorage.fwSongs||'[]')]
-let current=library[0],mode=4,string=0,ctx,stream,an,step=0,shift=0,timer,ignore=0,analysis='',job=0,hold=0,hits=new Set(),speed=650,clipURL
+let current=library[0],mode=0,string=0,ctx,stream,an,step=0,shift=0,timer,ignore=0,analysis='',job=0,hold=0,hits=new Set(),speed=650,clipURL
 const tune=()=>sets[current[2]],mel=()=>current[3]||[51,54,56,58,56,54,51],target=()=>mode===0?tune()?.[string]:mel()[step]+shift
 $('custom').innerHTML=options
 const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
@@ -264,10 +268,10 @@ function go(to){
  else location.hash=to
 }
 function openPage(){
- page=location.hash.slice(1)||'learn'
- if(!routes.includes(page)&&!['frets','intervals','octaves','preferences','scales','chords','lead','song','ear','rhythm','guided'].includes(page))page='learn'
+ page=location.hash.slice(1)||'tuner'
+ if(!routes.includes(page)&&!['frets','intervals','octaves','preferences','scales','chords','lead','song','ear','rhythm','guided','sing'].includes(page))page='learn'
  const idx=routes.indexOf(page)
- mode=idx<0?4:idx
+ mode=page==='sing'?2:idx<0?4:idx
  songView=true;jump=null
  if(['frets','intervals','octaves','preferences'].includes(page)){
  songView=false
@@ -456,23 +460,137 @@ function ear(p){
  $('distance').onchange=setup;setup()
 }
 
+function passKey(s){return 'fwPass:'+JSON.stringify(s.slice(0,2))}
+const passes=new Map()
+function allowed(s){
+ const k=passKey(s)
+ let end=passes.get(k)||0
+ try{end=Math.max(end,Number(localStorage.getItem(k))||0)}catch{}
+ return end>Date.now()
+}
+function access(p){
+ if(stream)$('mic').click()
+ $('mic').hidden=true
+ $('status').hidden=true
+ const song=current
+ p.innerHTML=`<div id="gate"><small class="cap">Practice pass</small><h2 id="passName"></h2>
+ <p>Tuner and Tabs stay free. View one silent Fretwave promotion to open Learn, Vocals and Key scan for this song for 24 hours on this device.</p>
+ <p id="scope"></p>
+ <button class="primary" id="unlock">View one ad · No video</button>
+ <button onclick="go('tuner')">Back to tuner</button></div>`
+ $('passName').textContent=song[0]
+ $('scope').textContent=song[3]?'Includes exercises and the available practice phrase.':'Includes technique lessons and practice with your own notes. No full transcription is included.'
+ $('unlock').onclick=()=>{
+ $('gate').innerHTML=`<div class="row"><small>AD · Fretwave</small><button onclick="go('tuner')">Close ×</button></div><h2>Make practice your own</h2><p>Try Fretwave’s visual fret guide. Hear a note, find it on the neck, then try again without the hint.</p><button id="claim" class="primary">Start my 24-hour pass</button><a href="https://github.com/Zeyis/Tuner/issues/new?title=Report%20Fretwave%20house%20ad%201" target="_blank" rel="noopener">Report this ad ↗</a>`
+ $('claim').onclick=()=>{
+ if(current!==song)return
+ const k=passKey(song),end=Date.now()+86400000
+ passes.set(k,end)
+ try{localStorage.setItem(k,end)}catch{$('notice').textContent='This pass lasts only for this visit.'}
+ render()
+ }
+ }
+}
+let endVoice=()=>{}
+function vocalCoach(p){
+ if(stream)$('mic').click()
+ const warning='Forcing high notes or singing through fatigue can injure your vocal folds. Stop for pain, tightness, hoarseness or fatigue. Rest and seek medical advice for persistent or recurring symptoms.'
+ p.innerHTML=`<div id="voice"><small class="cap">Voice studio · Your own sound</small>
+ <h2 id="goal">Find your easy pitch</h2>
+ <p id="prompt">Your voice has its own color. Today’s goal is one comfortable sound. Pitch accuracy can improve with practice. Range and progress vary.</p>
+ <p id="response" role="status"></p><div id="vActions"></div>
+ <button id="rest">Stop &amp; rest</button>
+ <aside>${warning}</aside>
+ <details><summary>How your voice works &amp; sources</summary><p>Muscles adjust folds of tissue that vibrate as air passes through. Practice coordination gently. Loudness or discomfort is never a measure of progress. Pitch detection cannot tell if your throat is strained.</p>
+ <a href="https://www.nidcd.nih.gov/health/taking-care-your-voice" target="_blank" rel="noopener">NIDCD · Voice care ↗</a>
+ <a href="https://www.cuh.nhs.uk/patient-information/humming-exercises/" target="_blank" rel="noopener">Cambridge University Hospitals · Humming ↗</a></details></div>`
+ let live=true,base=null,clock,stable=[],speech=window.speechSynthesis
+ function stop(){
+ clearTimeout(clock);drillHear=null;speech?.cancel()
+ if(stream)$('mic').click()
+ }
+ function pause(){if(document.hidden)rest()}
+ document.addEventListener('visibilitychange',pause)
+ endVoice=()=>{live=false;document.removeEventListener('visibilitychange',pause);stop();endVoice=()=>{}}
+ function text(title,line){
+ $('goal').textContent=title;$('prompt').textContent=line;$('response').textContent=''
+ if(speech&&window.SpeechSynthesisUtterance&&localStorage.fwVoice!=='no'){
+ speech.cancel();const msg=new SpeechSynthesisUtterance(line);msg.lang='en-US';speech.speak(msg)
+ }
+ }
+ function buttons(...items){
+ $('vActions').replaceChildren()
+ items.forEach(([label,fn],i)=>{const b=document.createElement('button');b.textContent=label;if(!i)b.className='primary';b.onclick=fn;$('vActions').append(b)})
+ }
+ function rest(){
+ stop();text('Give your voice a break','You’re done for now. Let your voice rest. If symptoms persist or return, talk to a clinician.')
+ buttons(['Return to tuner',()=>go('tuner')])
+ }
+ $('rest').onclick=rest
+ function done(){
+ stop();text('One small step counts','Notice what felt easy today. Come back rested. Your voice can grow without sounding like anyone else’s.')
+ buttons(['Finish',()=>go('learn')])
+ }
+ function repeat(open){
+ stop()
+ const tone=()=>{speech?.cancel();play(base)}
+ text(open?'Keep the same easy pitch':'Listen, then echo','Hear your note first. '+(open?'Let a gentle hum open into “ah” if it feels easy.':'Echo it softly. Skip it if it feels uncomfortable.'))
+ buttons(['Hear my pitch',tone],['Check my pitch',()=>sample(open?2:1)],['Finish here',done])
+ }
+ async function sample(n){
+ stop();stable=[]
+ const alive=()=>live&&$('voice')&&mode===2
+ buttons()
+ $('response').textContent=n?'Sing gently when ready.':'Hum gently near your speaking pitch, then release.'
+ await $('mic').onclick()
+ if(!alive()||document.hidden||$('goal').textContent==='Give your voice a break'){if(stream)$('mic').click();return}
+ if(!stream){$('response').textContent='No mic available. You can still practice by feel.';buttons(['Practice without mic',manual]);return}
+ ignore=performance.now()+450
+ function result(m){
+ stop()
+ if(!m){$('response').textContent='No steady pitch detected. Try a quieter room. Keep your volume comfortable.';buttons(['Try again',()=>sample(n)],['Finish here',done]);return}
+ if(!n)base=Math.round(m)
+ const diff=Math.round((m-base)*100)
+ $('response').textContent=!n?'Your starting note today is about '+nameOf(base)+'. Did it feel easy?':(Math.abs(diff)<=35?'Close match.':diff>0?'A little above the reference.':'A little below the reference.')+' How did that feel?'
+ buttons(['Comfortable',()=>n===2?done():repeat(n===1)],['Felt strained · Stop',rest],['Finish here',done])
+ }
+ clock=setTimeout(()=>result(null),7000)
+ drillHear=f=>{
+ if(!f){stable=[];return}
+ const m=69+12*Math.log2(f/440)
+ stable.push(m);if(stable.length>6)stable.shift()
+ if(stable.length===6&&Math.max(...stable)-Math.min(...stable)<.8)result(stable.reduce((a,b)=>a+b)/6)
+ }
+ }
+ function manual(){
+ stop();text('Easy hum','Relax your jaw. Hum briefly at a comfortable speaking pitch, then pause.')
+ buttons(['Comfortable',()=>{text('Open gently','Try that same gentle hum and let it open into a soft “ah.” Then rest.');buttons(['Finish',done])}],['Felt strained · Stop',rest])
+ }
+ buttons(['I feel comfortable · Start with mic',()=>sample(0)],['Practice without mic',manual],['Open melody practice',()=>{stop();go('sing')}])
+}
+
 function render(){
+ endVoice()
+
  leaveCoach()
- const focus=page==='guided'
+ const gated=mode>1&&!allowed(current)
+ const focus=page==='guided'&&!gated
  document.querySelector('nav').hidden=focus
  $('mic').hidden=focus
  $('status').hidden=focus
  $('panel').classList.toggle('focus',focus)
 
  clearInterval(beatTimer);beatTimer=null
- const home=mode===4&&page==='learn'
- for(const id of ['searchOpen','song','artTools'])$(id).hidden=focus||home||['ear','rhythm'].includes(page)
- $('backLearn').hidden=home||focus
+ const home=!gated&&mode===4&&page==='learn'
+ for(const id of ['searchOpen','song','artTools'])$(id).hidden=!gated&&(focus||home||['ear','rhythm'].includes(page))
+ $('backLearn').hidden=home||focus||gated
  $('panel').classList.toggle('school',home)
  document.title=home?'Learn · Fretwave':'Fretwave · Practice studio'
 
-clearInterval(timer);timer=null;showCover(current);$('title').textContent=current[0];$('artist').textContent=current[1];document.querySelector('nav').innerHTML=[4,0,1,2,3].map(i=>{const n=['Tuner','Tabs','Vocals','Key scan','Learn'][i];return '<button class="'+(mode===i?'on':'')+'" onclick="go(routes['+i+'])">'+n+'</button>'}).join('')
+clearInterval(timer);timer=null;showCover(current);$('title').textContent=current[0];$('artist').textContent=current[1];document.querySelector('nav').innerHTML=[0,1,4,2,3].map(i=>{const n=['Tuner','Tabs','Vocals','Key scan','Learn'][i];return '<button class="'+(mode===i?'on':'')+'" onclick="go(routes['+i+'])">'+n+'</button>'}).join('')
 let p=$('panel')
+ if(gated)return access(p)
+ if(page==='vocals'){$('mic').hidden=true;return vocalCoach(p)}
  if(focus)return guided(p)
  if(home)return school(p)
  if(page==='rhythm')return rhythm(p)
@@ -482,7 +600,7 @@ if(!mode&&current[2]==null){p.innerHTML='<h2>Choose the tuning</h2><p>This recor
 if(!mode){p.innerHTML='<div class=row><select aria-label=Tuning id=tuning>'+options+'</select><small style="text-align:right">A4 · 440 Hz</small></div>'+dial()+'<div class=strings>'+tune().map((m,i)=>'<button class="'+(i===string?'on':'')+'" onclick="string='+i+';render()">'+names[m%12]+'<span>'+ (6-i)+'</span></button>').join('')+'</div><div class=row><button onclick="play(target())">▷ Hear note</button><button class=primary onclick="string=(string+1)%6;render()">Next string →</button></div><p class=center>Select a string from thickest to thinnest. Turn the peg slowly while watching the meter.</p>';$('tuning').value=current[2];$('tuning').onchange=e=>{current[2]=+e.target.value;save();render()};reset()}
 if(mode===1&&current[2]==null){p.innerHTML='<h2>Song tabs</h2><a class=accent target=_blank rel=noopener href="'+tabs(full(current))+'">Find tabs on Ultimate Guitar ↗</a><p>Choose your version, then set its tuning in the tuner.</p><button onclick="go(routes[0])">Set tuning</button>';return}
 if(mode===1){let notes=current[3]||[0,2,3,4,5,4,3,2].map(i=>tune()[i]),pos=notes.map(n=>tune().findLastIndex(m=>m<=n));p.innerHTML='<h2>'+(current[3]?'Melody tab':'Open-string warmup')+'</h2><small>'+tunings[current[2]]+' · High string on top</small><pre></pre><button id=listen>▶ Play slowly</button><a target=_blank rel=noopener href="https://www.ultimate-guitar.com/search.php?search_type=title&value='+encodeURIComponent(full(current))+'">Find full song tabs on Ultimate Guitar ↗</a>';$('panel').querySelector('pre').textContent=tune().map((m,i)=>names[m%12].padEnd(2)+'|'+notes.map((n,j)=>pos[j]===i?String(n-m).padStart(2,'-')+'-':'---').join('')+'|').reverse().join('\n');$('listen').onclick=()=>sequence(notes,true)}
-if(mode===2){p.innerHTML='<div class=row><b>'+(current[5]?'Imported phrase':current[3]?'Melody practice':'Pitch warmup')+'</b><button onclick="shift-=12;if(shift< -12)shift=12;hits.clear();render()">Octave '+(shift/12||'0')+' ↕</button></div>'+dial()+'<div class=roll></div><div class=row><button onclick="play(target())">Hear note</button><button id=listen onclick="sequence(mel(),true)">▶ Listen</button><button id=sing class=primary onclick="sequence(mel(),false)">Sing along</button></div><p id=score>Tap a bar to practice one note. Enable the mic and hold it until the bar turns green.</p><label class=file>Import solo singing<input type=file accept="audio/*" onchange="importAudio(this,true)"></label><small>Uses the first 15 seconds of a clear solo voice. Estimated notes play at an even pace.'+(!current[3]?' This warmup is not the song melody.':'')+'</small>';bars();reset()}
+if(mode===2){p.innerHTML='<aside>Stay in a comfortable range. Stop for strain, pain or hoarseness. <button id=stopSong>Stop &amp; rest</button></aside><div class=row><b>'+(current[5]?'Imported phrase':current[3]?'Melody practice':'Pitch warmup')+'</b><button onclick="shift-=12;if(shift< -12)shift=12;hits.clear();render()">Octave '+(shift/12||'0')+' ↕</button></div>'+dial()+'<div class=roll></div><div class=row><button onclick="play(target())">Hear note</button><button id=listen onclick="sequence(mel(),true)">▶ Listen</button><button id=sing class=primary onclick="sequence(mel(),false)">Sing along</button></div><p id=score>Tap a bar to practice one note. Sing briefly if comfortable. Skip any difficult pitch.</p><label class=file>Import solo singing<input type=file accept="audio/*" onchange="importAudio(this,true)"></label><small>Uses the first 15 seconds of a clear solo voice. Estimated notes play at an even pace.'+(!current[3]?' This warmup is not the song melody.':'')+'</small>';$('stopSong').onclick=()=>{if(stream)$('mic').click();go('tuner')};bars();reset()}
 if(mode===3){p.innerHTML='<h2>Find key changes</h2><p>Choose a recording to estimate the key every eight seconds. Chord changes and relative minors can look like shifts in key.</p><label class=file>Choose audio file<input type=file accept="audio/*" onchange="importAudio(this,false)"></label><small>First 5 minutes · Best with clear harmony</small><p id=result></p><audio controls hidden></audio>';$('result').textContent=analysis;if(current.url){let a=p.querySelector('audio');a.src=current.url;a.hidden=false}}
 }
 function bars(){let a=mel(),min=Math.min(...a);document.querySelector('.roll').innerHTML=a.map((m,i)=>'<button aria-label="'+nameOf(m+shift)+'" class="'+(step===i?'on ': '')+(hits.has(i)?'hit':'')+'" style="height:'+(25+70*(m-min)/Math.max(1,Math.max(...a)-min))+'%" onclick="step='+i+';render();play(target())">'+(a.length<17?names[m%12]:'')+'</button>').join('')}
@@ -511,8 +629,8 @@ else{if(current.url)URL.revokeObjectURL(current.url);current.url=URL.createObjec
 $('notice').textContent=''}catch{$('notice').textContent='Could not read enough audio. Try a clear WAV or MP3.'}}
 $('mic').onclick=async()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(clipURL);$('mic').className='';$('mic').textContent='● Enable mic';$('status').textContent='Microphone off';reset();return}
 try{audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});an=ctx.createAnalyser();an.fftSize=ctx.sampleRate>55000?8192:4096;ctx.createMediaStreamSource(stream).connect(an);let x=new Float32Array(an.fftSize);$('mic').className='on';$('mic').textContent='● Mic on · Stop';$('notice').textContent='';$('status').textContent='Listening locally · Play or sing one note at a time'
-clipURL=setInterval(()=>{if((!drillHear&&!$('note'))||performance.now()<ignore)return;an.getFloatTimeDomainData(x);let f=pitch(x,ctx.sampleRate);if(drillHear)return drillHear(f);if(!f){reset();return}let m=69+12*Math.log2(f/440),d=Math.round(100*(m-target())),ok=Math.abs(d)<=(mode?30:5);$('pointer').style.opacity=1;$('pointer').setAttribute('transform','rotate('+Math.max(-84,Math.min(84,d*1.68))+' 180 180)');$('freq').textContent='Heard '+nameOf(Math.round(m))+' · '+f.toFixed(1)+' Hz';$('feedback').textContent=(ok?'On pitch':mode?(d<0?'Sing higher ↑':'Sing lower ↓'):Math.abs(d)>350?'Check string':d<0?'Tune up ↑':'Tune down ↓')+' · '+d+' cents';if(mode===2){hold=ok?hold+1:0;if(hold===3){hits.add(step);bars()}}},65)
-}catch{$('notice').textContent='Allow microphone access in your browser and retry. Reference tones still work.'}}
+clipURL=setInterval(()=>{if((!drillHear&&!$('note'))||performance.now()<ignore)return;an.getFloatTimeDomainData(x);let f=pitch(x,ctx.sampleRate);if(drillHear)return drillHear(f);if(!f){reset();return}let m=69+12*Math.log2(f/440),d=Math.round(100*(m-target())),ok=Math.abs(d)<=(mode?30:5);$('pointer').style.opacity=1;$('pointer').setAttribute('transform','rotate('+Math.max(-84,Math.min(84,d*1.68))+' 180 180)');$('freq').textContent='Heard '+nameOf(Math.round(m))+' · '+f.toFixed(1)+' Hz';$('feedback').textContent=(ok?'On pitch':mode?(d<0?'Below target · stay comfortable':'Above target · stay comfortable'):Math.abs(d)>350?'Check string':d<0?'Tune up ↑':'Tune down ↓')+' · '+d+' cents';if(mode===2){hold=ok?hold+1:0;if(hold===3){hits.add(step);bars()}}},65)
+}catch{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};$('notice').textContent='Allow microphone access in your browser and retry. Reference tones still work.'}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)$('mic').click()})
 // Learning preferences stay in this browser. Only the learner shares the prompt.
 const courses=[
