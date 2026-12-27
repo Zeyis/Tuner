@@ -12,7 +12,9 @@ workflows:
         bundle_identifier: com.zeyis.fretwave
     scripts:
       - name: Test practice engine
-        script: node --test tests/*.test.mjs
+        script: |
+          npm ci
+          npm test
       - name: Package local iPhone app
         script: bash release/prepare-ios.sh
       - name: Apply signing profiles
