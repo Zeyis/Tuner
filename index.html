@@ -1,5 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Fretwave • Practice studio</title>
 <style>
+#pointer{transform-origin:180px 180px;transition:transform 65ms linear,opacity 120ms}
+@media(prefers-reduced-motion:reduce){#pointer{transition:none}}
 *{box-sizing:border-box}body{margin:0;background:#101111;color:#f8f5ed;font:15px Arial,sans-serif}main{width:min(660px,94%);margin:auto;padding:24px 0 50px}header,.row,nav{display:flex;align-items:center;gap:10px}header{justify-content:space-between;margin-bottom:24px}strong{font-size:24px;letter-spacing:-1px}strong svg{vertical-align:middle;margin-right:7px}button,select,input,a,label.file{background:#2a2b2b;color:inherit;font:600 14px Arial;border:1px solid #393a39;border-radius:12px;padding:13px;cursor:pointer;min-width:0;text-decoration:none;text-align:center}button:hover,a:hover,label:hover{border-color:#ff9258}small,p,summary{color:#b3b5b3;line-height:1.5}small,.cap{font:12px monospace;letter-spacing:1px}#song{display:flex;width:100%;align-items:center;text-align:left;gap:16px;padding:12px;background:#1e1f1f}#cover{width:68px;height:68px;border-radius:7px;background:repeating-radial-gradient(circle at 74% 84%,#221913 0px 2px,transparent 3px 5px),linear-gradient(135deg,#ffbc71,#ef602d);flex:none}#title{display:block;font-size:22px;letter-spacing:-.6px;margin-bottom:6px}#artist{letter-spacing:0}nav{margin:18px 0 12px;gap:4px;background:#1b1c1c;border-radius:14px;padding:5px}nav button{flex:1;background:none;border:0;color:#aaa;padding:12px 2px}nav .on{background:#363735;color:white;box-shadow:0 2px 5px #111}section,dialog{background:#1c1d1d;border:1px solid #343635;border-radius:22px;padding:clamp(14px,4vw,26px);color:inherit}dialog{width:min(440px,95%)}dialog::backdrop{background:#000b}dialog button,dialog input,dialog select{width:100%;margin:4px 0}#songs button{text-align:left;background:transparent}#songs{max-height:35vh;overflow:auto}.row>*{flex:1}.accent,.on{color:#ff9966}button.primary,.strings .on{background:#ff9359;color:#20160e;border-color:transparent}#mic{border-radius:30px}#mic.on{color:#81e4b2}.strings{display:flex;gap:6px;margin:22px 0 14px}.strings button{flex:1;padding:12px 0;font-size:21px}.strings span{display:block;font:11px monospace;margin-top:6px;opacity:.75}.dial{position:relative;max-width:450px;margin:12px auto 0;text-align:center}.dial svg{display:block;width:100%}.read{position:absolute;bottom:0;width:100%}#note{font:bold clamp(48px,13vw,80px) Arial;letter-spacing:-3px}#feedback{text-align:center;margin:12px 0;font-size:17px;color:#ffc196}#status{text-align:center;font-size:13px}h2{margin-top:0;letter-spacing:-.7px}.file,a{display:block;margin:12px 0}input[type=file]{display:none}.roll{display:flex;height:140px;align-items:end;gap:3px;margin:20px 0;background:repeating-linear-gradient(#ffffff0c 0 1px,transparent 1px 20px)}.roll button{padding:0;flex:1;border:0;background:#505454;font-size:11px}.roll .on{background:#ff9359;color:black}.roll .hit{background:#80dab1;color:black}pre{overflow:auto;line-height:1.65;color:#ffc196}summary{cursor:pointer}#result{white-space:pre-line;line-height:1.7}.center{text-align:center}#panel select{max-width:65%}#notice{color:#ffbc91}audio{width:100%}
 [hidden]{display:none!important}#songs{max-height:none;overflow:visible}#matches{max-height:42dvh;overflow:auto}#matches button{text-align:left;background:transparent;font-size:16px;overflow-wrap:anywhere}#matches span{display:block;color:#bbb;font:13px Arial;margin-top:5px}#message{font-size:13px;color:#ffb184}#query{font-size:16px;text-align:left;cursor:text}#picker{max-height:94dvh}#title{overflow-wrap:anywhere}#song>span{min-width:0}#song>span:last-child{flex-shrink:0}#song #cover{width:58px;height:58px}#artist{overflow-wrap:anywhere}#searchOpen{width:100%;text-align:left;margin-bottom:12px;background:#191a1a;color:#ccc}summary{padding:8px 0}
 nav button{font-size:clamp(11px,3.4vw,14px)}
@@ -146,7 +148,7 @@ footer a{display:inline-block;margin:4px;font-size:13px}footer{text-align:center
 <main><header><strong><svg width="33" height="32" viewBox="0 0 33 32" stroke="#ff9359" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v18M17 3v26M24 9v14M31 14v4"/></svg>Fretwave</strong><button id=mic>● &nbsp; Enable mic</button></header><nav aria-label="Practice tools"></nav><button hidden id="backLearn" onclick="go('learn')">← All lessons</button>
 <div id=notice role=status></div><button id=searchOpen onclick="$('song').click()"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>Search songs or artists</button><button id=song><span id=cover></span><span style="flex:1"><small id=songMeta></small><b id=title></b><small id=artist></small></span><span class=accent>Change ⌄</span></button>
 <details id="artTools"><summary>Album artwork</summary><label class="file" tabindex="0" onkeydown="if(event.key==='Enter')$('artFile').click()">Choose photo<input id="artFile" type="file" accept="image/*"></label> <button id="resetArt">Restore default</button><p>Custom covers stay on this device.</p></details><section id=panel></section><p id=status>Microphone off · Audio stays on this device</p>
-<dialog id=picker><div class=row><strong>Songs</strong><button onclick="$('picker').close()">Done</button></div><input type=search autocomplete=off autofocus id=query placeholder="Song or artist" aria-label="Song or artist"><a id=direct hidden target=_blank rel=noopener>Search Ultimate Guitar tabs ↗</a><div id=matches><div id=songs></div><p role=status id=message></p><div id=online></div></div><details><summary>Add manually with tuning</summary><select id=custom></select><button class=primary id=add>Add song</button></details></dialog><footer><a href="policies.html">Safety, terms &amp; privacy</a><a href="policies.html#help">Support</a></footer></main>
+<dialog id=picker><div class=row><strong>Songs</strong><button onclick="$('picker').close()">Done</button></div><input type=search autocomplete=off autofocus id=query placeholder="Song title + artist" aria-label="Song title + artist"><a id=direct hidden target=_blank rel=noopener>Search Ultimate Guitar tabs ↗</a><div id=matches><div id=songs></div><p role=status id=message></p></div><details><summary>Add manually with tuning</summary><select id=custom></select><button class=primary id=add>Add song</button></details></dialog><footer><a href="policies.html">Safety, terms &amp; privacy</a><a href="policies.html#help">Support</a></footer></main>
 <dialog id="drill" aria-labelledby="round"></dialog>
 <script>
 const $=id=>document.getElementById(id),names='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' '),nameOf=m=>names[(m+120)%12]+(Math.floor(m/12)-1),hz=m=>440*2**((m-69)/12),tunings=['Standard','Half step down','Drop D','Whole step down','Open G'],sets=[[40,45,50,55,59,64],[39,44,49,54,58,63],[38,45,50,55,59,64],[38,43,48,53,57,62],[38,43,50,55,59,62]],options=tunings.map((x,i)=>'<option value='+i+'>'+x+'</option>').join('')
@@ -227,40 +229,117 @@ function entry(s,container,saved){
 let b=document.createElement('button'),artist=document.createElement('span')
 const thumb=document.createElement('i'),text=document.createElement('b');paintCover(thumb,s);text.textContent=s[0];artist.textContent=s[1]+(saved?' · '+(s[2]==null?'Choose tuning':tunings[s[2]]):'')
 text.append(artist);b.append(thumb,text);b.onclick=()=>{if(!saved){library.push(s);save();if(s.art)keepArt(s,s.art)}choose(s)};container.append(b)}
-async function lookup(q,rev){
-let succeeded=false
-for(let source of ['iTunes','MusicBrainz']){
-if(rev!==revision)return
-let ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),5500)
-try{
-let first=source==='iTunes',url=first?'https://itunes.apple.com/search?media=music&entity=song&limit=35&term='+encodeURIComponent(q):'https://musicbrainz.org/ws/2/recording/?fmt=json&limit=35&query='+encodeURIComponent(q.replace(/[^\p{L}\p{N} ]/gu,' '))
-let response=await fetch(url,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'})
-if(!response.ok)continue
-let data=await response.json()
-if(rev!==revision)return
-let items=first?data.results.map(r=>Object.assign([r.trackName,r.artistName,null],{art:appleCover(r.artworkUrl100)})):data.recordings.map(r=>[r.title,r['artist-credit']?.map(a=>a.name||a.artist?.name).join(', '),null])
-let seen=new Set(library.map(identity)),count=0
-succeeded=true
-for(let s of items){if(!s[0]||!s[1]||seen.has(identity(s)))continue
-seen.add(identity(s));entry(s,$('online'),false);count++}
-if(count){$('message').textContent=count+' matches from '+source;return}
-}catch{}finally{clearTimeout(timeout)}
+const clean=s=>s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/['’]/g,'').replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+const alternate=/\b(karaoke|tribute|cover(?:s| version)?|backing track|in the style of|originally (?:by|performed)|made famous|lullaby|soundalike|instrumental|sped up|slowed|piano version)\b/
+function rankSong(s,q){
+ const title=clean(s[0]),artist=clean(s[1]),both=title+' '+artist
+ const compact=norm(q),exact=[both,artist+' '+title,title+' by '+artist].some(x=>norm(x)===compact)
+ const words=q.split(' ').filter(w=>w!=='by'||q==='by'),tokens=both.split(' ')
+ const hits=words.filter(w=>tokens.some(t=>t.startsWith(w))).length
+ const match=exact||words.length>0&&hits===words.length||norm(both).includes(compact)||norm(artist+title).includes(compact)
+ if(!match)return -1
+ const meta=both+' '+clean(s.album||'')
+ let score=1000+(exact?600:0)+(norm(title)===compact?260:0)+(norm(artist)===compact?160:0)
+ if(q.includes(artist)&&artist.length>1)score+=90
+ if(q.includes(title))score+=70
+ if(alternate.test(meta)&&!alternate.test(q))score-=800
+ if(/\b(live|remix|demo|acoustic|edit)\b/.test(title)&&!/\b(live|remix|demo|acoustic|edit)\b/.test(q))score-=120
+ return score+(s.weight||0)+(library.includes(s)?15:0)
 }
-if(rev===revision)$('message').textContent=succeeded?'No more matches. Try the artist and title.':'Catalog unavailable. Search tabs directly or add the title below.'}
+function ranked(items,q){
+ const best=new Map()
+ for(const s of items){
+  if(!s[0]||!s[1])continue
+  const score=rankSong(s,q),id=identity(s),old=best.get(id)
+  if(score<0||old&&(library.includes(old.s)||old.score>=score))continue
+  best.set(id,{s,score})
+ }
+ return [...best.values()].sort((a,b)=>b.score-a.score).map(x=>x.s)
+}
+let requests=new Set(),nextMB=0
+function cancelLookup(){
+ clearTimeout(pending);revision++
+ for(const ctrl of requests)ctrl.abort()
+ requests.clear()
+}
+async function lookup(raw,rev){
+ const q=clean(raw),term=q.replace(/ by /,' ')
+ const items=[...library]
+ let successes=0,remaining=2
+ function draw(){
+  if(revision!==rev)return
+  const rows=ranked(items,q)
+  $('songs').replaceChildren()
+  for(const s of rows)entry(s,$('songs'),library.includes(s))
+  $('message').textContent=remaining?'Searching catalogs…':!successes?'Catalogs unavailable. Showing saved matches only.':(rows.length?rows.length+' matches':'No matches. Try fewer words or search tabs.')+(successes===1?' · One catalog unavailable':'')
+ }
+ async function search(apple){
+  if(!apple){
+   const wait=nextMB-Date.now()
+   if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait))
+   if(revision!==rev)return
+   nextMB=Date.now()+1050
+  }
+  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),7000)
+  requests.add(ctrl)
+  try{
+   // Search recording and artist fields together, regardless of input order.
+   const query=term.split(' ').map(w=>'(recording:"'+w+'" OR artist:"'+w+'")').join(' AND ')
+   const url=apple?'https://itunes.apple.com/search?media=music&entity=song&limit=150&term='+encodeURIComponent(raw.replace(/\s+by\s+/i,' ')):
+    'https://musicbrainz.org/ws/2/recording/?fmt=json&limit=100&query='+encodeURIComponent(query)
+   const response=await fetch(url,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'})
+   if(!response.ok)return
+   const data=await response.json()
+   if(revision!==rev)return
+   const songs=apple?data.results.map((r,i)=>Object.assign([r.trackName,r.artistName,null],{
+    art:appleCover(r.artworkUrl100),album:r.collectionName,weight:40-i/5
+   })):data.recordings.map(r=>Object.assign([r.title,r['artist-credit']?.map(a=>a.name||a.artist?.name).join(', '),null],{
+    album:r.releases?.[0]?.title,weight:Math.min(35,(r.releases?.length||0)*3)+(Number(r.score)||0)/10
+   }))
+   items.push(...songs);successes++
+  }catch{}finally{
+   clearTimeout(timeout);requests.delete(ctrl);remaining--;draw()
+  }
+ }
+ await Promise.all([search(true),search(false)])
+}
 function list(){
-clearTimeout(pending);let rev=++revision,q=$('query').value.trim()
-$('songs').replaceChildren();$('online').replaceChildren()
-library.forEach(s=>{if(!q||norm(full(s)+' '+s[1]).includes(norm(q)))entry(s,$('songs'),true)})
-$('message').textContent=q?'Searching online…':'Type to search iTunes and MusicBrainz'
-$('direct').hidden=!q;$('direct').href=tabs(q);$('add').disabled=!q
-if(q)pending=setTimeout(()=>lookup(q,rev),600)}
-$('picker').onclose=()=>{clearTimeout(pending);revision++}
+ cancelLookup()
+ const rev=revision,raw=$('query').value.trim(),q=clean(raw)
+ $('matches').scrollTop=0
+ $('songs').replaceChildren()
+ for(const s of q?ranked(library,q):library)entry(s,$('songs'),true)
+ $('message').textContent=q?'Searching catalogs…':'Search by title, artist or both in either order'
+ $('direct').hidden=!raw;$('direct').href=tabs(raw);$('add').disabled=!raw
+ if(q)pending=setTimeout(()=>lookup(raw,rev),350)
+}
+$('picker').onclose=cancelLookup
 function choose(s){current=s;try{localStorage.fwLastSong=identity(s)}catch{}string=step=shift=0;hits.clear();job++;$('notice').textContent='';analysis='';$('picker').close();if(page==='learn')go('song');else render()}
 $('song').onclick=()=>{$('query').value='';list();$('picker').showModal()};$('query').oninput=list;$('add').onclick=()=>{let s=[$('query').value.trim(),'My songs',+$('custom').value];library.push(s);localStorage.fwSongs=JSON.stringify(library.slice(4).map(s=>s.slice(0,3)));choose(s)}
 function audio(){ctx??=new AudioContext();ctx.resume()}
 function play(m){audio();let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.value=hz(m);o.type='triangle';g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.19,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.55);o.connect(g).connect(ctx.destination);o.start();o.stop(t+.56);ignore=performance.now()+580}
 function dial(){return '<div class=dial><svg viewBox="0 0 360 196">'+Array.from({length:61},(_,i)=>'<path transform="rotate('+((i-30)*2.8)+' 180 180)" stroke="'+(Math.abs(i-30)<4?'#82ddb1':i%5?'#626665':'#dfdfd9')+'" stroke-width="2" d="M180 12v'+(i%5?10:21)+'"/>').join('')+'<path id=pointer fill="#ff9359" d="M176 7h8l-4 56Z"/><g fill="#aaa" font-size="13"><text x="8" y="192">♭ −50</text><text x="316" y="192">+50 ♯</text></g></svg><div class=read><div id=note></div><small id=freq></small></div></div><div id=feedback></div>'}
-function reset(){hold=0;if(!$('note'))return;$('note').textContent=nameOf(target());$('freq').textContent=hz(target()).toFixed(1)+' Hz';$('pointer').style.opacity=.35;$('pointer').removeAttribute('transform');$('feedback').textContent=mode===0?'Pluck string '+(6-string):'Sing '+nameOf(target())}
+let meter=null
+function smoothPitch(f,now){
+ if(!f){
+  if(meter&&now-meter.time<200)return null
+  meter=null
+  return 0
+ }
+ const cents=1200*Math.log2(f/440)
+ if(!meter||now-meter.time>200)meter={window:[],value:cents,time:now}
+ const a=meter.window
+ a.push(cents)
+ if(a.length>3)a.shift()
+ const middle=a.length<3?a[0]:[...a].sort((x,y)=>x-y)[1]
+ const delta=middle-meter.value
+ // Follow peg turns quickly, damp tiny fluctuations close to pitch.
+ const tau=Math.abs(delta)>35?18:Math.abs(delta)>6?48:105
+ meter.value+=Math.abs(delta)>100?delta:delta*(1-Math.exp(-(now-meter.time)/tau))
+ meter.time=now
+ return 440*2**(meter.value/1200)
+}
+function reset(){meter=null;hold=0;if(!$('note'))return;$('note').textContent=nameOf(target());$('freq').textContent=hz(target()).toFixed(1)+' Hz';$('pointer').style.opacity=.35;$('pointer').style.transform='';$('feedback').textContent=mode===0?'Pluck string '+(6-string):'Sing '+nameOf(target())}
 let page='learn',jump=null,beatTimer
 const routes=['tuner','tabs','vocals','key','learn']
 function go(to){
@@ -629,7 +708,8 @@ else{if(current.url)URL.revokeObjectURL(current.url);current.url=URL.createObjec
 $('notice').textContent=''}catch{$('notice').textContent='Could not read enough audio. Try a clear WAV or MP3.'}}
 $('mic').onclick=async()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(clipURL);$('mic').className='';$('mic').textContent='● Enable mic';$('status').textContent='Microphone off';reset();return}
 try{audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});an=ctx.createAnalyser();an.fftSize=ctx.sampleRate>55000?8192:4096;ctx.createMediaStreamSource(stream).connect(an);let x=new Float32Array(an.fftSize);$('mic').className='on';$('mic').textContent='● Mic on · Stop';$('notice').textContent='';$('status').textContent='Listening locally · Play or sing one note at a time'
-clipURL=setInterval(()=>{if((!drillHear&&!$('note'))||performance.now()<ignore)return;an.getFloatTimeDomainData(x);let f=pitch(x,ctx.sampleRate);if(drillHear)return drillHear(f);if(!f){reset();return}let m=69+12*Math.log2(f/440),d=Math.round(100*(m-target())),ok=Math.abs(d)<=(mode?30:5);$('pointer').style.opacity=1;$('pointer').setAttribute('transform','rotate('+Math.max(-84,Math.min(84,d*1.68))+' 180 180)');$('freq').textContent='Heard '+nameOf(Math.round(m))+' · '+f.toFixed(1)+' Hz';$('feedback').textContent=(ok?'On pitch':mode?(d<0?'Below target · stay comfortable':'Above target · stay comfortable'):Math.abs(d)>350?'Check string':d<0?'Tune up ↑':'Tune down ↓')+' · '+d+' cents';if(mode===2){hold=ok?hold+1:0;if(hold===3){hits.add(step);bars()}}},65)
+let skip=false
+clipURL=setInterval(()=>{if((drillHear||mode)&&(skip=!skip))return;if((!drillHear&&!$('note'))||performance.now()<ignore)return;an.getFloatTimeDomainData(x);let f=pitch(x,ctx.sampleRate);if(drillHear)return drillHear(f);if(!mode){f=smoothPitch(f,performance.now());if(f===null)return}if(!f){reset();return}let m=69+12*Math.log2(f/440),d=Math.round(100*(m-target())),ok=Math.abs(d)<=(mode?30:5);$('pointer').style.opacity=1;$('pointer').style.transform='rotate('+Math.max(-84,Math.min(84,(m-target())*168))+'deg)';$('freq').textContent='Heard '+nameOf(Math.round(m))+' · '+f.toFixed(1)+' Hz';$('feedback').textContent=(ok?'On pitch':mode?(d<0?'Below target · stay comfortable':'Above target · stay comfortable'):Math.abs(d)>350?'Check string':d<0?'Tune up ↑':'Tune down ↓')+' · '+d+' cents';if(mode===2){hold=ok?hold+1:0;if(hold===3){hits.add(step);bars()}}},33)
 }catch{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};$('notice').textContent='Allow microphone access in your browser and retry. Reference tones still work.'}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)$('mic').click()})
 // Learning preferences stay in this browser. Only the learner shares the prompt.
